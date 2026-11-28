@@ -25,6 +25,22 @@ and an "ERP implementation firms in Germany" search are both just saved data.
 
 Editing a search changes future runs only; every run keeps the criteria it started with.
 
+## Getting results (and why a search can return 0)
+
+Apollo combines filter groups with AND: a company must match one keyword tag **and** one location **and** one
+industry **and** one size range, so a single group that matches nothing gives 0 companies. Three tools help:
+
+- **Industry suggestions**: the Industries field offers Apollo's industry names while typing
+  (`src/modules/company-search/apollo-industries.ts`) and flags names Apollo does not know ("paint
+  manufacturing" matches nothing; paint makers are "chemicals"). The warning does not block saving.
+- **Test filters (1 credit)**: in the editor, runs one Apollo search with the current, unsaved filters and shows
+  how many companies Apollo has, with a few names (`POST /api/company-searches/preview`).
+- **Zero-result explanation**: when a run ends because Apollo found 0 companies, the run page says so and lists
+  the likely causes worked out from the criteria (`src/modules/company-search/diagnostics.ts`).
+
+Keyword tags describe the company itself: `zoho` finds Zoho partners and consultants. To find possible customers
+in another industry, search by that industry and leave out your own service keywords.
+
 ## Credits and limits
 
 | Apollo call        | Endpoint                                               | Cost                          |
@@ -90,6 +106,7 @@ the key). Migration `0009_company_search` (additive). Details: [database.md](dat
 | GET / PUT  | `/api/company-searches/:id`                              | Read / replace settings                                                         |
 | POST       | `/api/company-searches/:id/archive`, `/restore`          | Archive refuses while a run is active                                           |
 | GET / POST | `/api/company-searches/:id/runs`                         | Run history / start (`Idempotency-Key` header; body `maxResults`, `maxCredits`) |
+| POST       | `/api/company-searches/preview`                          | Test filters: Apollo match count for `{ criteria }` (1 credit, rate limited)    |
 | GET        | `/api/company-search-runs/:id`                           | Progress                                                                        |
 | POST       | `/api/company-search-runs/:id/pause`, `/resume`, `/stop` | Run control                                                                     |
 | GET        | `/api/company-search-runs/:id/results`                   | `?status=RELEVANT\|IRRELEVANT\|ALL&page=&pageSize=`                             |
@@ -112,6 +129,19 @@ never pays for obvious misses.
   kept and the result says "AI check failed: ...". It never hides a company or stops the run.
 - Every AI call is written to `ai_calls`, so its cost is on the AI Usage page. These rows have no search profile,
   so the AI Usage page shows them to admins only.
+
+## Apollo Usage page
+
+Sidebar → **Apollo Usage** (OPERATOR and ADMIN), like AI Usage but for Apollo:
+
+- **Live, from Apollo (free calls, account-wide):** credit balance for the billing cycle per credit type
+  (`POST /usage_stats/credit_usage_stats`) and the rate limits of the endpoints LeadPilot uses, per minute, hour
+  and day (`POST /usage_stats/api_usage_stats`). These include usage outside LeadPilot. A key whose scope lacks the
+  usage endpoints shows a message instead (a master key or a key with those endpoints works).
+- **Warnings** when less than 10% of the credits or of a rate-limit window is left, and when nothing is left.
+- **LeadPilot's own spend** from the `apollo_calls` ledger for 7/30/90 days: credits (search vs enrichment), calls,
+  failed and rate-limited calls, credits per day, by endpoint, by search, and the 25 latest calls with errors.
+  Non-admins see only their own searches; admins also see the filter tests.
 
 ## Not yet implemented
 

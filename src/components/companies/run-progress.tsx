@@ -62,7 +62,7 @@ const STOP_REASONS: Record<string, string> = {
 };
 
 /** Live run progress (polls while active), run controls and the results table. */
-export function RunProgress({ initial }: { initial: RunView }) {
+export function RunProgress({ initial, zeroHints }: { initial: RunView; zeroHints: string[] }) {
   const { data } = usePolling<RunView>(`/api/company-search-runs/${initial.id}`, {
     initial,
     isDone: (r) => !ACTIVE.has(r.status),
@@ -125,6 +125,26 @@ export function RunProgress({ initial }: { initial: RunView }) {
           )}
         </div>
       </div>
+
+      {!active && run.stopReason === "EXHAUSTED" && run.discoveredCount === 0 && (
+        <div role="alert" className="rounded-panel border border-line bg-warning-soft px-4 py-3 text-[13px]">
+          <p className="font-medium">
+            Apollo found 0 companies for this search&apos;s filters, so nothing could be checked. It used{" "}
+            {run.creditsUsed} credit{run.creditsUsed === 1 ? "" : "s"}.
+          </p>
+          {zeroHints.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-muted">
+              {zeroHints.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-1 text-muted">
+            Edit the search and use <strong>Test filters</strong> (1 credit) to check the count before running
+            again.
+          </p>
+        </div>
+      )}
 
       <MetricStrip
         label="Run progress"

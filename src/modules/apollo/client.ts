@@ -1,4 +1,11 @@
-import { apolloErrorMessage, parseBulkEnrichment, parseSearchPage, retryAfterSeconds } from "./parse";
+import {
+  apolloErrorMessage,
+  parseBulkEnrichment,
+  parseCreditUsage,
+  parseRateLimits,
+  parseSearchPage,
+  retryAfterSeconds,
+} from "./parse";
 import {
   APOLLO_ENRICH_BATCH,
   APOLLO_SEARCH_MAX_PER_PAGE,
@@ -69,6 +76,18 @@ export class ApolloClient implements CompanyDataProvider {
       per_page: size,
     });
     return { result: parseSearchPage(body), meta };
+  }
+
+  /** Team credit balance for the billing cycle. Free. */
+  async getCreditUsage() {
+    const { body } = await this.request("POST", "/usage_stats/credit_usage_stats");
+    return parseCreditUsage(body);
+  }
+
+  /** Rate limits and current usage for the given endpoints. Free. */
+  async getRateLimits(endpoints: string[]) {
+    const { body } = await this.request("POST", "/usage_stats/api_usage_stats", { endpoints });
+    return parseRateLimits(body);
   }
 
   async bulkEnrich(domains: string[]) {
