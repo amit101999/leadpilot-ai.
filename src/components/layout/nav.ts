@@ -5,6 +5,7 @@ import {
   Building2,
   ClipboardList,
   Coins,
+  Gauge,
   History,
   LayoutDashboard,
   Play,
@@ -33,6 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/integrations", label: "Integrations", icon: Plug },
   { href: "/ai-usage", label: "AI Usage", icon: Coins, minRole: "OPERATOR" },
+  { href: "/apollo-usage", label: "Apollo Usage", icon: Gauge, minRole: "OPERATOR" },
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/audit", label: "Audit Logs", icon: ClipboardList, minRole: "ADMIN" },
 ];

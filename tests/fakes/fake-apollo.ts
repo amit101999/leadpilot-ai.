@@ -1,6 +1,8 @@
 import { ApolloError, type ApolloCallMeta, type ApolloConnection } from "@/modules/apollo/types";
 import type {
+  ApolloCreditUsage,
   ApolloEnrichedOrganization,
+  ApolloRateLimits,
   ApolloSearchParams,
   CompanyDataProvider,
 } from "@/modules/apollo/types";
@@ -65,6 +67,29 @@ export class FakeApollo implements CompanyDataProvider {
   async checkConnection(): Promise<ApolloConnection> {
     return { state: "MOCK", message: "Fake Apollo: no external calls are made" };
   }
+
+  /** A fake 1,000-credit cycle; `consumed` follows what this fake has charged. */
+  async getCreditUsage(): Promise<ApolloCreditUsage> {
+    if (this.usageUnavailable)
+      throw new ApolloError("Usage stats not in this key's scope", "NOT_AUTHORIZED", 403);
+    return {
+      credits: { lead_credit: { limit: 1000, consumed: this.credits, leftOver: 1000 - this.credits } },
+      cycleStart: "2026-11-12T00:00:00.000Z",
+      cycleEnd: "2026-12-12T00:00:00.000Z",
+    };
+  }
+
+  async getRateLimits(endpoints: string[]): Promise<ApolloRateLimits> {
+    if (this.usageUnavailable)
+      throw new ApolloError("Usage stats not in this key's scope", "NOT_AUTHORIZED", 403);
+    const window = (limit: number) => ({ limit, consumed: 0, leftOver: limit });
+    return Object.fromEntries(
+      endpoints.map((e) => [e, { minute: window(200), hour: window(6000), day: window(50000) }]),
+    );
+  }
+
+  /** Simulates a key whose scope lacks the usage endpoints. */
+  usageUnavailable = false;
 
   async searchCompanies(params: ApolloSearchParams, page: number, perPage: number) {
     this.calls.push({ endpoint: "search", page, params });

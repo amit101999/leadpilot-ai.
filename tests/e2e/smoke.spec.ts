@@ -114,6 +114,8 @@ test("list pages have no horizontal page scroll on a phone", async ({ page }) =>
     "/settings",
     "/audit",
     "/ai-usage",
+    "/apollo-usage",
+    "/companies",
   ]) {
     await page.goto(path);
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);

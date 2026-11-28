@@ -118,11 +118,11 @@ async function searchPage(
   try {
     response = await providers.companies.searchCompanies(params, page, PER_PAGE);
   } catch (error) {
-    await recordCall(db, run.id, "/mixed_companies/search", null, 0, 0, error);
+    await recordApolloCall(db, run.id, "/mixed_companies/search", null, 0, 0, error);
     throw error;
   }
   const { result, meta } = response;
-  await recordCall(db, run.id, meta.endpoint, meta, result.organizations.length, 1, null);
+  await recordApolloCall(db, run.id, meta.endpoint, meta, result.organizations.length, 1, null);
 
   const ids: string[] = [];
   for (const org of result.organizations) ids.push(await upsertSearchedCompany(db, org));
@@ -182,11 +182,11 @@ async function processBatch(
     try {
       response = await providers.companies.bulkEnrich(toEnrich.map((c) => c.domain!));
     } catch (error) {
-      await recordCall(db, run.id, "/organizations/bulk_enrich", null, 0, 0, error);
+      await recordApolloCall(db, run.id, "/organizations/bulk_enrich", null, 0, 0, error);
       throw error;
     }
     enrichCredits = response.result.length;
-    await recordCall(
+    await recordApolloCall(
       db,
       run.id,
       response.meta.endpoint,
@@ -539,10 +539,13 @@ async function finish(
   return done ?? null;
 }
 
-/** Ledger row for every Apollo call (credits, rate headroom, failures). Best-effort: never fails the run. */
-async function recordCall(
+/**
+ * Ledger row for every Apollo call (credits, rate headroom, failures). Best-effort: never fails the run.
+ * `runId` is null for calls outside a run (the editor's "Test filters").
+ */
+export async function recordApolloCall(
   db: Database,
-  runId: string,
+  runId: string | null,
   endpoint: string,
   meta: ApolloCallMeta | null,
   records: number,

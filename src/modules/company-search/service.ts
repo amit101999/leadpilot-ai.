@@ -4,7 +4,9 @@ import { ownerFilter, requireRole, type Actor } from "@/lib/auth/authorization";
 import type { Database, DbExecutor } from "@/lib/database/client";
 import { companies, companySearches, companySearchResults, companySearchRuns } from "@/lib/database/schema";
 import { AppError, isUniqueViolation, notFound } from "@/lib/http/errors";
+import { sanitizeErrorMessage } from "@/lib/security/sanitize";
 import { recordAudit, userActor } from "@/modules/audit/service";
+import type { Providers } from "@/modules/providers";
 import type { CompanyResultStatus } from "@/types/domain";
 import {
   companySearchCriteriaSchema,
@@ -13,7 +15,10 @@ import {
   runLimitsSchema,
   suggestedCreditCap,
 } from "./criteria-schema";
+import { toApolloSearchParams } from "./apollo-params";
+import { zeroResultHints } from "./diagnostics";
 import { dispatchCompanySearch } from "./executor";
+import { recordApolloCall } from "./runner";
 
 type SearchRow = typeof companySearches.$inferSelect;
 type RunRow = typeof companySearchRuns.$inferSelect;
@@ -319,6 +324,38 @@ export async function stopRun(db: Database, actor: Actor, runId: string) {
     .returning();
   if (!requested) throw new AppError("INVALID_STATE", `A ${run.status.toLowerCase()} run cannot be stopped`);
   return toRunView(requested);
+}
+
+// ---------------------------------------------------------------------------
+// Test filters (preview)
+// ---------------------------------------------------------------------------
+
+export const previewSchema = z.object({ criteria: companySearchCriteriaSchema });
+
+/**
+ * "Test filters": one Apollo search with per_page 1 (1 credit) for unsaved criteria. Returns how many companies
+ * Apollo holds for them, a few names, and, when that is 0, the likely reasons. Nothing is stored except the
+ * ledger row for the call.
+ */
+export async function previewSearch(db: Database, actor: Actor, providers: Providers, input: unknown) {
+  requireRole(actor, "OPERATOR");
+  const { criteria } = previewSchema.parse(input);
+  const params = toApolloSearchParams(criteria);
+  let response;
+  try {
+    response = await providers.companies.searchCompanies(params, 1, 3);
+  } catch (error) {
+    await recordApolloCall(db, null, "/mixed_companies/search", null, 0, 0, error);
+    throw new AppError("SOURCE_UNAVAILABLE", sanitizeErrorMessage(error));
+  }
+  const { result, meta } = response;
+  await recordApolloCall(db, null, meta.endpoint, meta, result.organizations.length, 1, null);
+  return {
+    totalEntries: result.totalEntries,
+    sample: result.organizations.slice(0, 3).map((o) => ({ name: o.name, domain: o.primaryDomain })),
+    hints: result.totalEntries === 0 ? zeroResultHints(criteria) : [],
+    creditsUsed: 1,
+  };
 }
 
 // ---------------------------------------------------------------------------

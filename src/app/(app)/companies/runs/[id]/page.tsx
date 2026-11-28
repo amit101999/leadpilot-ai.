@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/database/client";
 import { AppError } from "@/lib/http/errors";
 import { uuidParam } from "@/lib/validation/common";
+import { companySearchCriteriaSchema } from "@/modules/company-search/criteria-schema";
+import { zeroResultHints } from "@/modules/company-search/diagnostics";
 import { getRun, toRunView } from "@/modules/company-search/service";
 
 export const metadata: Metadata = { title: "Company search run" };
@@ -20,6 +22,7 @@ export default async function CompanyRunPage({ params }: { params: Promise<{ id:
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   });
+  const criteria = companySearchCriteriaSchema.parse(run.criteriaSnapshot);
   // Plain JSON for the client component (dates as ISO strings).
   const initial = JSON.parse(JSON.stringify({ ...toRunView(run), searchName: search.name })) as RunView;
 
@@ -37,7 +40,7 @@ export default async function CompanyRunPage({ params }: { params: Promise<{ id:
         </p>
         <h1 className="text-[28px] leading-tight font-semibold">Search run</h1>
       </header>
-      <RunProgress initial={initial} />
+      <RunProgress initial={initial} zeroHints={zeroResultHints(criteria)} />
     </div>
   );
 }

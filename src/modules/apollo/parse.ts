@@ -1,4 +1,11 @@
-import type { ApolloEnrichedOrganization, ApolloOrganization, ApolloSearchPage } from "./types";
+import type {
+  ApolloAllowance,
+  ApolloCreditUsage,
+  ApolloEnrichedOrganization,
+  ApolloOrganization,
+  ApolloRateLimits,
+  ApolloSearchPage,
+} from "./types";
 
 /**
  * Lenient readers for Apollo JSON. Apollo omits or nulls fields freely, so every reader returns null or []
@@ -110,6 +117,45 @@ export function parseBulkEnrichment(body: unknown): ApolloEnrichedOrganization[]
   return (Array.isArray(json.organizations) ? json.organizations : [])
     .map(parseEnrichedOrganization)
     .filter((o): o is ApolloEnrichedOrganization => o !== null);
+}
+
+function allowance(value: unknown): ApolloAllowance | undefined {
+  if (!isObject(value)) return undefined;
+  const limit = typeof value.limit === "number" ? value.limit : null;
+  const consumed = typeof value.consumed === "number" ? value.consumed : null;
+  const leftOver = typeof value.left_over === "number" ? value.left_over : null;
+  if (limit === null || consumed === null || leftOver === null) return undefined;
+  return { limit, consumed, leftOver };
+}
+
+export function parseCreditUsage(body: unknown): ApolloCreditUsage {
+  const json = isObject(body) ? body : {};
+  const stats = isObject(json.credit_usage_stats) ? json.credit_usage_stats : {};
+  const credits: Record<string, ApolloAllowance> = {};
+  for (const [type, value] of Object.entries(stats)) {
+    const a = allowance(value);
+    if (a) credits[type] = a;
+  }
+  const cycle = isObject(json.current_credit_cycle) ? json.current_credit_cycle : {};
+  return { credits, cycleStart: str(cycle.start_date, 40), cycleEnd: str(cycle.end_date, 40) };
+}
+
+/** Apollo keys rate limits as '["api/v1/mixed_companies", "search"]'; turned back into a plain path. */
+export function parseRateLimits(body: unknown): ApolloRateLimits {
+  const json = isObject(body) ? body : {};
+  const out: ApolloRateLimits = {};
+  for (const [key, value] of Object.entries(json)) {
+    if (!isObject(value)) continue;
+    let path = key;
+    try {
+      const parts = JSON.parse(key) as unknown;
+      if (Array.isArray(parts) && parts.every((p) => typeof p === "string")) path = parts.join("/");
+    } catch {
+      // Not the array form: keep the key as it is.
+    }
+    out[path] = { minute: allowance(value.minute), hour: allowance(value.hour), day: allowance(value.day) };
+  }
+  return out;
 }
 
 /** Apollo's error text, preferring the stable `error_details` format. Never echoes request data. */

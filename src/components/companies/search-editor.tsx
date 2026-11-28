@@ -8,7 +8,15 @@ import { ChipInput } from "@/components/ui/chip-input";
 import { Field, Input } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 import { ApiError, apiFetch } from "@/lib/http/client";
+import { APOLLO_INDUSTRIES, unknownIndustries } from "@/modules/company-search/apollo-industries";
 import { EMPLOYEE_PRESETS, type SearchFormValue } from "./search-form-value";
+
+interface PreviewResult {
+  totalEntries: number;
+  sample: { name: string | null; domain: string | null }[];
+  hints: string[];
+  creditsUsed: number;
+}
 
 function toPayload(v: SearchFormValue) {
   const money = (s: string) => (s.trim() === "" ? null : Number(s.replace(/[^\d]/g, "")));
@@ -45,6 +53,30 @@ export function SearchEditor({ searchId, initial }: { searchId?: string; initial
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
+
+  /** One Apollo search with the current (unsaved) filters: 1 credit. */
+  async function testFilters() {
+    setTesting(true);
+    setErrors({});
+    try {
+      setPreview(
+        await apiFetch<PreviewResult>("/api/company-searches/preview", {
+          method: "POST",
+          body: { criteria: toPayload(value).criteria },
+        }),
+      );
+    } catch (error) {
+      setPreview(null);
+      if (error instanceof ApiError) {
+        setErrors(error.fieldErrors());
+        toast.error(error.message);
+      } else toast.error("The filters could not be tested.");
+    } finally {
+      setTesting(false);
+    }
+  }
   const set = <K extends keyof SearchFormValue>(key: K, next: SearchFormValue[K]) =>
     setValue((v) => ({ ...v, [key]: next }));
   const err = (path: string) => errors[path];
@@ -169,9 +201,20 @@ export function SearchEditor({ searchId, initial }: { searchId?: string; initial
           <Field
             id="industries"
             label="Industries"
-            hint='Exact Apollo industry names, e.g. "information technology & services". Optional: industry alone never qualifies a company.'
+            error={
+              unknownIndustries(value.industries).length > 0
+                ? `Not Apollo industry names, so they match no company: ${unknownIndustries(value.industries).join(", ")}. Pick from the suggestions (e.g. paint makers are "chemicals").`
+                : undefined
+            }
+            hint='Exact Apollo names; start typing for suggestions, e.g. "chemicals", "information technology & services". Every filter group must match, so a wrong name gives 0 results.'
           >
-            <ChipInput id="industries" value={value.industries} onChange={(v) => set("industries", v)} />
+            <ChipInput
+              id="industries"
+              value={value.industries}
+              onChange={(v) => set("industries", v)}
+              suggestions={APOLLO_INDUSTRIES}
+              invalid={unknownIndustries(value.industries).length > 0}
+            />
           </Field>
           <Field
             id="technologies"
@@ -299,7 +342,44 @@ export function SearchEditor({ searchId, initial }: { searchId?: string; initial
         </div>
       </Panel>
 
-      <div className="flex justify-end gap-3">
+      {preview && (
+        <div
+          role="status"
+          className={`rounded-panel border border-line px-4 py-3 text-[13px] ${preview.totalEntries === 0 ? "bg-warning-soft" : "bg-surface"}`}
+        >
+          {preview.totalEntries === 0 ? (
+            <>
+              <p className="font-medium">Apollo has 0 companies for these filters.</p>
+              <ul className="mt-1 list-disc pl-5 text-muted">
+                {preview.hints.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>
+              <strong>Apollo has {new Intl.NumberFormat("en").format(preview.totalEntries)} companies</strong>{" "}
+              for these filters (before your relevance check)
+              {preview.sample.length > 0 && (
+                <>
+                  , for example{" "}
+                  {preview.sample
+                    .map((s) => s.name ?? s.domain)
+                    .filter(Boolean)
+                    .join(", ")}
+                </>
+              )}
+              .
+            </p>
+          )}
+          <p className="mt-1 text-muted">This test used 1 Apollo credit.</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button type="button" variant="secondary" disabled={testing} onClick={testFilters}>
+          {testing ? "Testing…" : "Test filters (1 credit)"}
+        </Button>
         <Button type="button" variant="secondary" onClick={() => router.back()}>
           Cancel
         </Button>

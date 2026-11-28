@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dispatched: string[] = [];
@@ -32,11 +32,13 @@ import {
   getRun,
   listResults,
   pauseRun,
+  previewSearch,
   resumeRun,
   startRun,
   stopRun,
   type SearchInput,
 } from "@/modules/company-search/service";
+import { getApolloUsage, getLiveApolloUsage } from "@/modules/apollo-usage/service";
 import { getProviders, type Providers } from "@/modules/providers";
 import { FakeApollo, fakeCompanies } from "../fakes/fake-apollo";
 import { FakeCompanyAi } from "../fakes/fake-company-ai";
@@ -393,6 +395,64 @@ describe("company search API", () => {
     const viewer = await createUser("VIEWER");
     expect((await call(createSearchRoute, { method: "POST", user: viewer, body: zoho })).status).toBe(403);
     expect((await call(listSearchesRoute, { user: viewer })).status).toBe(403);
+  });
+});
+
+describe("test filters and Apollo usage", () => {
+  it("reports Apollo's match count for unsaved filters and records the 1-credit call", async () => {
+    const { actor } = await operator();
+    const result = await previewSearch(getDb(), actor, providers, { criteria: zoho.criteria });
+    expect(result.totalEntries).toBeGreaterThan(0);
+    expect(result.sample.length).toBeGreaterThan(0);
+    expect(result).toMatchObject({ hints: [], creditsUsed: 1 });
+    const ledger = await getDb().select().from(apolloCalls).where(isNull(apolloCalls.runId));
+    expect(ledger.some((c) => c.credits === 1 && c.endpoint === "/mixed_companies/search")).toBe(true);
+  });
+
+  it("explains a zero-result filter set instead of only saying zero", async () => {
+    const { actor } = await operator();
+    providers = { ...getProviders(), companies: new FakeApollo([]) };
+    const result = await previewSearch(getDb(), actor, providers, {
+      criteria: {
+        ...zoho.criteria,
+        apollo: { ...zoho.criteria.apollo, industries: ["paint manufacturing"] },
+      },
+    });
+    expect(result.totalEntries).toBe(0);
+    expect(result.hints.join(" ")).toContain("paint manufacturing");
+  });
+
+  it("shows each user the Apollo spend of their own searches; admins also see filter tests", async () => {
+    const { actor: owner, run } = await newRun(zoho, { maxResults: 3 });
+    await execute(run.id);
+    const mine = await getApolloUsage(getDb(), owner, "30");
+    expect(mine.totals.credits).toBe(apollo.credits);
+    expect(mine.bySearch[0]).toMatchObject({ name: "Zoho consulting", runs: 1 });
+
+    const { actor: stranger } = await operator();
+    expect((await getApolloUsage(getDb(), stranger, "30")).totals.calls).toBe(0);
+
+    const admin = await createUser("ADMIN");
+    await previewSearch(getDb(), { id: admin.id, role: admin.role }, providers, { criteria: zoho.criteria });
+    const all = await getApolloUsage(getDb(), { id: admin.id, role: admin.role }, "30");
+    expect(all.bySearch.some((s) => s.searchId === null)).toBe(true); // filter tests belong to no search
+
+    const viewer = await createUser("VIEWER");
+    await expect(getApolloUsage(getDb(), { id: viewer.id, role: viewer.role }, "30")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("reads the live credit balance and rate limits, and explains when the key cannot", async () => {
+    const live = await getLiveApolloUsage(providers);
+    expect(live).toMatchObject({ available: true, message: null });
+    expect(live.credits!.credits.lead_credit!.limit).toBe(1000);
+    expect(Object.keys(live.rateLimits!)).toContain("api/v1/mixed_companies/search");
+
+    apollo.usageUnavailable = true;
+    const blocked = await getLiveApolloUsage(providers);
+    expect(blocked.available).toBe(false);
+    expect(blocked.message).toContain("usage endpoints in its scope");
   });
 });
 

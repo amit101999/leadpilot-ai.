@@ -16,6 +16,7 @@ export function ChipInput({
   max = 50,
   invalid,
   describedBy,
+  suggestions,
 }: {
   id: string;
   value: string[];
@@ -24,6 +25,8 @@ export function ChipInput({
   max?: number;
   invalid?: boolean;
   describedBy?: string;
+  /** Optional values offered while typing (native datalist; any other value is still accepted). */
+  suggestions?: readonly string[];
 }) {
   const [draft, setDraft] = useState("");
 
@@ -82,8 +85,16 @@ export function ChipInput({
         disabled={value.length >= max}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
+        list={suggestions ? `${id}-suggestions` : undefined}
         className="h-7 min-w-32 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted"
       />
+      {suggestions && (
+        <datalist id={`${id}-suggestions`}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      )}
     </div>
   );
 }

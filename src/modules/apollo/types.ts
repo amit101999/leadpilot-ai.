@@ -77,6 +77,27 @@ export interface ApolloConnection {
   message: string;
 }
 
+/** One allowance from Apollo's usage endpoints. `consumed` can exceed `limit` on some plans. */
+export interface ApolloAllowance {
+  limit: number;
+  consumed: number;
+  leftOver: number;
+}
+
+/** Team credit balance for the current billing cycle (POST /usage_stats/credit_usage_stats, free). */
+export interface ApolloCreditUsage {
+  /** Keyed by Apollo credit type, e.g. lead_credit (which also funds API search and enrichment). */
+  credits: Record<string, ApolloAllowance>;
+  cycleStart: string | null;
+  cycleEnd: string | null;
+}
+
+/** Per-endpoint rate limits (POST /usage_stats/api_usage_stats, free), keyed by path like "api/v1/mixed_companies/search". */
+export type ApolloRateLimits = Record<
+  string,
+  { minute?: ApolloAllowance; hour?: ApolloAllowance; day?: ApolloAllowance }
+>;
+
 /** The company data source behind an interface, so tests use a fake and the app the real API. */
 export interface CompanyDataProvider {
   readonly id: string;
@@ -92,7 +113,17 @@ export interface CompanyDataProvider {
   ): Promise<{ result: ApolloSearchPage; meta: ApolloCallMeta }>;
   /** Up to 10 domains per call, 1 credit per company Apollo matches. */
   bulkEnrich(domains: string[]): Promise<{ result: ApolloEnrichedOrganization[]; meta: ApolloCallMeta }>;
+  /** Free. May need a key whose scope includes the usage endpoints (or a master key). */
+  getCreditUsage(): Promise<ApolloCreditUsage>;
+  /** Free. `endpoints` are paths such as "api/v1/mixed_companies/search". */
+  getRateLimits(endpoints: string[]): Promise<ApolloRateLimits>;
 }
+
+/** The Apollo endpoints LeadPilot calls, as the usage endpoints name them. */
+export const APOLLO_TRACKED_ENDPOINTS = [
+  "api/v1/mixed_companies/search",
+  "api/v1/organizations/bulk_enrich",
+] as const;
 
 export const APOLLO_SEARCH_MAX_PER_PAGE = 100;
 export const APOLLO_SEARCH_MAX_PAGES = 500;

@@ -41,3 +41,12 @@ test("creates a company search, runs it to its target and downloads the Excel fi
   await page.goto("/companies");
   await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText("5 / 5");
 });
+
+test("Apollo Usage shows the live balance and LeadPilot's spend", async ({ page }) => {
+  await openApp(page);
+  await page.goto("/apollo-usage");
+  await expect(page.getByRole("heading", { name: "Apollo Usage" })).toBeVisible();
+  // The browser tests' fake Apollo reports a 1,000-credit cycle.
+  await expect(page.getByText(/left of 1,000/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rate limits (Apollo account)" })).toBeVisible();
+});
