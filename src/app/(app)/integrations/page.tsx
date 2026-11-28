@@ -102,6 +102,16 @@ export default async function IntegrationsPage() {
         </>
       ),
     },
+    apollo: {
+      title: "Company discovery (Apollo.io)",
+      setup: (
+        <>
+          Set <Vars names={["APOLLO_API_KEY"]} /> to an Apollo API key (Apollo → Settings → Integrations → API
+          Keys). The key is used only by the server. The test calls Apollo&apos;s free health check, so it
+          uses no credits. Company searches spend 1 credit per 100 results and 1 credit per enriched company.
+        </>
+      ),
+    },
   };
 
   return (

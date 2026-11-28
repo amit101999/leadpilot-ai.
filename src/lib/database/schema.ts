@@ -68,6 +68,17 @@ export const qualificationDecision = pgEnum("qualification_decision", [
 /** Hot: alerted at once. Warm: kept as a lead, not alerted. Cold: scored below the Warm bar. */
 export const leadTier = pgEnum("lead_tier", ["HOT", "WARM", "COLD"]);
 
+export const companySearchRunStatus = pgEnum("company_search_run_status", [
+  "QUEUED",
+  "RUNNING",
+  "PAUSED",
+  "COMPLETED",
+  "STOPPED",
+  "FAILED",
+]);
+
+export const companyResultStatus = pgEnum("company_result_status", ["RELEVANT", "IRRELEVANT"]);
+
 export const aiCallStatus = pgEnum("ai_call_status", [
   "SUCCESS",
   "INVALID_OUTPUT",
@@ -737,4 +748,204 @@ export const syncSchedules = pgTable(
       sql`${t.activeFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.activeTo} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
     ),
   ],
+);
+
+// ---------------------------------------------------------------------------
+// Company discovery (Apollo.io)
+// ---------------------------------------------------------------------------
+
+/** A saved, editable company search ("Zoho consulting in India"). Criteria are validated by zod on write. */
+export const companySearches = pgTable(
+  "company_searches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    criteria: jsonb("criteria").notNull(),
+    defaultMaxResults: integer("default_max_results").notNull(),
+    defaultMaxCredits: integer("default_max_credits").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("company_searches_owner_idx").on(t.ownerUserId, t.archivedAt)],
+);
+
+/**
+ * One execution of a search. Criteria and limits are frozen at creation; the cursor (next_page) and counters
+ * only move forward, so a retried or resumed run never buys a search page twice.
+ */
+export const companySearchRuns = pgTable(
+  "company_search_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    searchId: uuid("search_id")
+      .notNull()
+      .references(() => companySearches.id, { onDelete: "restrict" }),
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: companySearchRunStatus("status").notNull().default("QUEUED"),
+    criteriaSnapshot: jsonb("criteria_snapshot").notNull(),
+    maxResults: integer("max_results").notNull(),
+    maxCredits: integer("max_credits").notNull(),
+    /** Next Apollo search page to request; null once Apollo has no more results. */
+    nextPage: integer("next_page").default(1),
+    /**
+     * Companies of the last bought search page not yet judged. Saved together with the cursor, so a crash
+     * mid-page resumes from here instead of buying the page again.
+     */
+    pendingCompanyIds: jsonb("pending_company_ids")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    discoveredCount: integer("discovered_count").notNull().default(0),
+    duplicateCount: integer("duplicate_count").notNull().default(0),
+    enrichedCount: integer("enriched_count").notNull().default(0),
+    cacheReusedCount: integer("cache_reused_count").notNull().default(0),
+    relevantCount: integer("relevant_count").notNull().default(0),
+    irrelevantCount: integer("irrelevant_count").notNull().default(0),
+    searchCredits: integer("search_credits").notNull().default(0),
+    enrichCredits: integer("enrich_credits").notNull().default(0),
+    /** Why the run ended: TARGET_REACHED, CREDIT_CAP, EXHAUSTED, STOPPED, RATE_LIMITED, ERROR. */
+    stopReason: text("stop_reason"),
+    pauseRequestedAt: timestamp("pause_requested_at", { withTimezone: true }),
+    stopRequestedAt: timestamp("stop_requested_at", { withTimezone: true }),
+    leaseOwner: text("lease_owner"),
+    leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
+    error: text("error"),
+    createdAt: createdAt(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("company_runs_requester_idempotency_uq").on(t.requestedBy, t.idempotencyKey),
+    uniqueIndex("company_runs_one_active_per_search_uq")
+      .on(t.searchId)
+      .where(sql`${t.status} in ('QUEUED', 'RUNNING', 'PAUSED')`),
+    index("company_runs_search_created_idx").on(t.searchId, t.createdAt),
+    index("company_runs_status_idx").on(t.status),
+    check("company_runs_limits_chk", sql`${t.maxResults} >= 1 and ${t.maxCredits} >= 1`),
+  ],
+);
+
+/**
+ * One row per Apollo organization, shared by every search (its content comes from Apollo, not from users).
+ * Enrichment is reused for 90 days, so a company found again costs no credit.
+ */
+export const companies = pgTable(
+  "companies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    apolloId: text("apollo_id").notNull(),
+    name: text("name"),
+    domain: text("domain"),
+    websiteUrl: text("website_url"),
+    linkedinUrl: text("linkedin_url"),
+    phone: text("phone"),
+    foundedYear: integer("founded_year"),
+    shortDescription: text("short_description"),
+    seoDescription: text("seo_description"),
+    industry: text("industry"),
+    keywords: jsonb("keywords")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    technologies: jsonb("technologies")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    estimatedEmployees: integer("estimated_employees"),
+    annualRevenue: bigint("annual_revenue", { mode: "number" }),
+    country: text("country"),
+    state: text("state"),
+    city: text("city"),
+    naicsCodes: jsonb("naics_codes")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    sicCodes: jsonb("sic_codes")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    rawSearch: jsonb("raw_search"),
+    rawEnrichment: jsonb("raw_enrichment"),
+    enrichedAt: timestamp("enriched_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("companies_apollo_id_uq").on(t.apolloId), index("companies_domain_idx").on(t.domain)],
+);
+
+/** Which companies a run found and how they were judged. A company appears at most once per run. */
+export const companySearchResults = pgTable(
+  "company_search_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => companySearchRuns.id, { onDelete: "cascade" }),
+    searchId: uuid("search_id")
+      .notNull()
+      .references(() => companySearches.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "restrict" }),
+    status: companyResultStatus("status").notNull(),
+    matchedKeywords: jsonb("matched_keywords")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    reasons: jsonb("reasons")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    aiVerdict: text("ai_verdict"),
+    aiScore: integer("ai_score"),
+    /** Order in which the company was found (1-based) within the run. */
+    rank: integer("rank").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("company_results_run_company_uq").on(t.runId, t.companyId),
+    index("company_results_search_idx").on(t.searchId, t.status),
+    index("company_results_company_idx").on(t.companyId),
+    check("company_results_ai_score_chk", sql`${t.aiScore} is null or (${t.aiScore} between 0 and 100)`),
+  ],
+);
+
+/** Each Excel download, with the criteria it was produced from. */
+export const companyExports = pgTable(
+  "company_exports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => companySearchRuns.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    rowCount: integer("row_count").notNull(),
+    criteriaSnapshot: jsonb("criteria_snapshot").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("company_exports_run_idx").on(t.runId)],
+);
+
+/** One row per Apollo API call, for credit and failure tracking. Never holds the key or request data. */
+export const apolloCalls = pgTable(
+  "apollo_calls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id").references(() => companySearchRuns.id, { onDelete: "set null" }),
+    endpoint: text("endpoint").notNull(),
+    ok: boolean("ok").notNull(),
+    httpStatus: integer("http_status"),
+    latencyMs: integer("latency_ms").notNull(),
+    attempts: integer("attempts").notNull(),
+    records: integer("records").notNull().default(0),
+    credits: integer("credits").notNull().default(0),
+    minuteLeft: integer("minute_left"),
+    hourLeft: integer("hour_left"),
+    dayLeft: integer("day_left"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("apollo_calls_created_idx").on(t.createdAt), index("apollo_calls_run_idx").on(t.runId)],
 );

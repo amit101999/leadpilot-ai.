@@ -37,6 +37,8 @@ const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   COMPLETED_WITH_ERRORS: { tone: "warning", label: "Completed with errors" },
   FAILED: { tone: "danger", label: "Failed" },
   CANCELLED: { tone: "neutral", label: "Cancelled" },
+  PAUSED: { tone: "warning", label: "Paused" },
+  STOPPED: { tone: "neutral", label: "Stopped" },
   BLOCKED_SOURCE: { tone: "danger", label: "Source blocked" },
   // jobs and decisions
   NEW: { tone: "neutral", label: "New" },

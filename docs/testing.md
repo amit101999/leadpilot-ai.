@@ -7,9 +7,9 @@ refuses unless `APP_BASE_URL` is a localhost address. The app itself has no fake
 
 | Suite       | Command                    | Runner                        | Needs                                | Count (2026-11-28)          |
 | ----------- | -------------------------- | ----------------------------- | ------------------------------------ | --------------------------- |
-| Unit        | `npm run test:unit`        | Vitest, project `unit`        | nothing                              | 236 tests                   |
-| Integration | `npm run test:integration` | Vitest, project `integration` | Postgres and `TEST_DATABASE_URL`     | 99 tests                    |
-| End to end  | `npm run test:e2e`         | Playwright (Chromium)         | Postgres and `TEST_DATABASE_URL`     | 20 tests                    |
+| Unit        | `npm run test:unit`        | Vitest, project `unit`        | nothing                              | 277 tests                   |
+| Integration | `npm run test:integration` | Vitest, project `integration` | Postgres and `TEST_DATABASE_URL`     | 121 tests                   |
+| End to end  | `npm run test:e2e`         | Playwright (Chromium)         | Postgres and `TEST_DATABASE_URL`     | 21 tests                    |
 | Live        | `npm run test:live`        | Vitest, project `live`        | `LIVE_TESTS=1` plus real credentials | 3 tests, skipped by default |
 
 `npm run test:all` runs every Vitest project (live tests stay skipped) and then Playwright.
