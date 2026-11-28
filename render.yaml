@@ -42,6 +42,8 @@ services:
         sync: false
       - key: BREVO_API_KEY
         sync: false
+      - key: APOLLO_API_KEY # Company Leads (Apollo.io); optional
+        sync: false
       - key: EMAIL_FROM # a sender verified in Brevo, e.g. "LeadPilot <alerts@peepalx.com>"
         sync: false
       # Optional single admin login (username + password, no seed needed); both or neither, password 8+ characters.

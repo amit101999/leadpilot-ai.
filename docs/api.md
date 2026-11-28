@@ -132,6 +132,11 @@ Each job is an Upwork MCP `find_jobs` search item, optionally with the raw `find
 (contract: `upworkMcpJobSchema` in `src/modules/job-sources/upwork-import/normalize.ts`). Invalid items are reported
 by index and skipped; the rest are imported.
 
+### Company Leads
+
+Searches, runs, results and the Excel export under `/api/company-searches/**` and `/api/company-search-runs/**`
+(OPERATOR+, owner-scoped). The full table is in [company-leads.md](company-leads.md#api).
+
 ## Rate limits
 
 Fixed windows stored in Postgres (`src/lib/security/rate-limit.ts`), so they hold across app instances.

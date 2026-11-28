@@ -73,6 +73,11 @@ What protects LeadPilot today, where it lives in the code, and the risks that re
   Spend figures are shown only to OPERATOR and ADMIN users (`/ai-usage` returns not-found to viewers), and
   non-admins see only calls for profiles they own. Usage is read from each response the app already receives, so no
   OpenAI Admin key is needed or stored.
+- Company Leads (Apollo.io): `APOLLO_API_KEY` is read only on the server and sent only in the `x-api-key` header to
+  the fixed host `api.apollo.io` (redirects refused). It never appears in errors, logs or the `apollo_calls` ledger.
+  Searches, runs, results and exports require OPERATOR and are owner-scoped (404 for other users' ids). Every run
+  has a hard credit cap and starts are rate limited, so a mistake cannot drain the Apollo account. Only company data
+  is stored (no people or contact data); Excel cells that could run as formulas are neutralised.
 
 **Abuse and side effects**
 

@@ -1,4 +1,6 @@
 import type { Providers } from "@/modules/providers";
+import { FakeApollo } from "./fake-apollo";
+import { FakeCompanyAi } from "./fake-company-ai";
 import { MockEmailProvider } from "./mock-email";
 import { MockAiEvaluator } from "./mock-evaluator";
 import { MockJobSourceProvider } from "./mock-job-source";
@@ -13,5 +15,7 @@ export function createFakeProviders(): Providers {
     jobSource: new MockJobSourceProvider(),
     ai: new MockAiEvaluator(),
     email: new MockEmailProvider(),
+    companies: new FakeApollo(),
+    companyAi: new FakeCompanyAi(),
   };
 }

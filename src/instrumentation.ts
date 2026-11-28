@@ -32,7 +32,27 @@ export async function register(): Promise<void> {
     ]);
     installTestProviders(createFakeProviders());
   }
-  if (process.env.MIGRATE_ON_START !== "true") return;
-  const { runMigrations } = await import("@/lib/database/migrate-on-start");
-  await runMigrations();
+  if (process.env.MIGRATE_ON_START === "true") {
+    const { runMigrations } = await import("@/lib/database/migrate-on-start");
+    await runMigrations();
+  }
+  // Company searches interrupted by a restart or a free-plan sleep continue on their own once their lease has
+  // expired. In the background: an unreachable database must not block start-up.
+  void recoverCompanySearches();
+}
+
+async function recoverCompanySearches(): Promise<void> {
+  try {
+    const [{ getDb }, { recoverCompanySearchRuns }] = await Promise.all([
+      import("@/lib/database/client"),
+      import("@/modules/company-search/executor"),
+    ]);
+    await recoverCompanySearchRuns(getDb());
+  } catch (error) {
+    const { logger } = await import("@/lib/logging/logger");
+    logger.warn(
+      { err: error instanceof Error ? error.message : String(error) },
+      "Company search recovery skipped",
+    );
+  }
 }

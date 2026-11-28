@@ -1,6 +1,8 @@
 import type {
   aiCallStatus,
   budgetType,
+  companyResultStatus,
+  companySearchRunStatus,
   integrationState,
   jobProcessingStatus,
   notificationStatus,
@@ -19,6 +21,8 @@ export type QualificationDecision = (typeof qualificationDecision.enumValues)[nu
 export type NotificationStatus = (typeof notificationStatus.enumValues)[number];
 export type IntegrationState = (typeof integrationState.enumValues)[number];
 export type AiCallStatus = (typeof aiCallStatus.enumValues)[number];
+export type CompanySearchRunStatus = (typeof companySearchRunStatus.enumValues)[number];
+export type CompanyResultStatus = (typeof companyResultStatus.enumValues)[number];
 
 export const RUN_STAGES: readonly RunStage[] = [
   "SOURCE_CHECK",

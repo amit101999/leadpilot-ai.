@@ -18,18 +18,18 @@ the automated tests substitute fakes from `tests/fakes`. Runs execute inside the
 
 ## Code layout
 
-| Path                       | Responsibility                                                                                                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/(app)/**`         | Signed-in pages (server components load data; client components handle interaction)                                                                                                                 |
-| `src/app/login`            | Sign-in page                                                                                                                                                                                        |
-| `src/app/api/**`           | Thin route handlers: parse and validate input, call a module, return JSON                                                                                                                           |
-| `src/proxy.ts`             | Redirects signed-out page requests to `/login?next=…` (Next.js 16 "proxy", formerly middleware)                                                                                                     |
-| `src/modules/*`            | Business logic per domain: `profiles`, `runs` (engine), `qualification`, `ai`, `ai-usage`, `notifications`, `job-sources`, `jobs`, `dashboard`, `exports`, `audit`, `integrations`, `auth`, `users` |
-| `src/modules/providers.ts` | Builds the real providers (import source, OpenAI, SMTP or Brevo); tests substitute fakes from `tests/fakes`                                                                                         |
-| `src/lib/*`                | Shared infrastructure: env validation, database client and schema, auth, HTTP wrappers, security helpers, money, logging, UI helpers                                                                |
-| `src/components/**`        | React components per page area, plus `ui/` primitives                                                                                                                                               |
-| `database/`                | Migrations (`migrations/`), migrate runner, seed                                                                                                                                                    |
-| `tests/fakes/`             | Fake job source (demo jobs), AI and e-mail used only by the automated tests                                                                                                                         |
+| Path                       | Responsibility                                                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/(app)/**`         | Signed-in pages (server components load data; client components handle interaction)                                                                                                                                             |
+| `src/app/login`            | Sign-in page                                                                                                                                                                                                                    |
+| `src/app/api/**`           | Thin route handlers: parse and validate input, call a module, return JSON                                                                                                                                                       |
+| `src/proxy.ts`             | Redirects signed-out page requests to `/login?next=…` (Next.js 16 "proxy", formerly middleware)                                                                                                                                 |
+| `src/modules/*`            | Business logic per domain: `profiles`, `runs` (engine), `qualification`, `ai`, `ai-usage`, `apollo`, `company-search`, `notifications`, `job-sources`, `jobs`, `dashboard`, `exports`, `audit`, `integrations`, `auth`, `users` |
+| `src/modules/providers.ts` | Builds the real providers (import source, OpenAI, SMTP or Brevo); tests substitute fakes from `tests/fakes`                                                                                                                     |
+| `src/lib/*`                | Shared infrastructure: env validation, database client and schema, auth, HTTP wrappers, security helpers, money, logging, UI helpers                                                                                            |
+| `src/components/**`        | React components per page area, plus `ui/` primitives                                                                                                                                                                           |
+| `database/`                | Migrations (`migrations/`), migrate runner, seed                                                                                                                                                                                |
+| `tests/fakes/`             | Fake job source (demo jobs), AI and e-mail used only by the automated tests                                                                                                                                                     |
 
 Route handlers use one of the wrappers from `src/lib/http/api.ts`: `userRoute(minRole, …)` (session cookie, role
 check, same-origin check on state-changing methods) and `publicRoute` (login, logout, health); the import API uses `tokenRoute` (Bearer import token). The wrappers also attach a request id and turn
@@ -128,6 +128,11 @@ evaluateOne() (src/modules/runs/engine/evaluation.ts)
   lead, p50/p95 latency, a daily cost chart, breakdowns by model and by profile, and the 25 latest calls. The
   dashboard header shows the 30-day spend. Non-admins see only calls for profiles they own.
 - Calls made before this feature existed were never recorded and cannot be backfilled.
+
+## Company Leads (Apollo.io)
+
+A separate module for finding companies (not Upwork jobs): saved searches, credit-capped runs against Apollo's
+REST API, a whole-word relevance check and Excel export. Flow, credit model and API: [company-leads.md](company-leads.md).
 
 ## Notifications and delivery guarantees
 

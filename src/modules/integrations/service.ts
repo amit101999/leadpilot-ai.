@@ -12,7 +12,7 @@ import type { IntegrationState } from "@/types/domain";
  * Only non-secret data is stored or returned.
  */
 
-export const INTEGRATIONS = ["database", "job_source", "ai", "email"] as const;
+export const INTEGRATIONS = ["database", "job_source", "ai", "email", "apollo"] as const;
 export type IntegrationName = (typeof INTEGRATIONS)[number];
 
 export const STALE_AFTER_MS = 60 * 60_000;
@@ -34,6 +34,8 @@ function describe(name: IntegrationName, providers: Providers): Record<string, u
       return { provider: providers.ai.id, model: providers.ai.model, isMock: providers.ai.isMock };
     case "email":
       return { provider: providers.email.id, isMock: providers.email.isMock };
+    case "apollo":
+      return { provider: providers.companies.id, isMock: providers.companies.isMock };
   }
 }
 
@@ -63,6 +65,11 @@ async function runCheck(db: Database, providers: Providers, name: IntegrationNam
         message: result.message,
         metadata: { ...metadata, missing: result.missing },
       };
+    }
+    case "apollo": {
+      // Apollo's free auth/health endpoint: proves the key without spending credits.
+      const result = await providers.companies.checkConnection();
+      return { state: result.state, message: result.message, metadata };
     }
   }
 }

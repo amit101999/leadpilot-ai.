@@ -52,6 +52,10 @@ const envSchema = z.object({
   BREVO_API_KEY: optionalString,
   BREVO_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 
+  /** Apollo.io REST API key for company discovery (server only; never sent to the browser). */
+  APOLLO_API_KEY: optionalString,
+  APOLLO_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+
   /**
    * How many proxies in front of the app append to X-Forwarded-For. The client address is the entry that many
    * places from the end; earlier entries are client-supplied and never trusted. Render: 2 (tested live on
