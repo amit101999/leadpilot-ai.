@@ -37,7 +37,8 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Cleanup Phase A          | Remove n8n, self-hosting, Upwork API stub, PC sync, WhatsApp; fakes test-only | 🟡 `bf21b44`..`6c96f4c` on `chore/cleanup-and-review` (2026-11-21, from hunting-rules), not pushed or merged |
 | Cleanup Phase B          | Area-by-area review fixes (areas 1-8)                                         | 🟡 `13da365`..`2d499af` on `chore/cleanup-and-review` (2026-11-21), not pushed or merged; all checks pass    |
 | Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | ✅ On `main` (`e1c1425`, merge `2f01700`, 2026-11-29); deploy not confirmed                                  |
-| Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | 🟡 Uncommitted working tree on `main` checkout (2026-11-29); all checks pass; not committed or deployed      |
+| Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | ✅ On `main` (`1f896e9`, merge `6aa7f46`, 2026-11-29); all checks pass; deploy not confirmed                 |
+| Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | ✅ 2026-11-29; created; Fetch jobs smoke test passed on Full Stack after `b667a94` deploy (run `8345cdad`)  |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1635,7 +1636,7 @@ agent, which passed them to Upwork's `find_jobs` search, so those jobs were drop
 - Expected effect after deploy (not yet observed): more jobs reach screening, Upwork detail calls and OpenAI
   scoring, so connector and OpenAI usage per sync should rise. Check after the first live sync.
 
-## Company Leads: Contacts (2026-11-29, uncommitted, not deployed)
+## Company Leads: Contacts (2026-11-29; committed `1f896e9`, merged to `main` as `6aa7f46`; deploy not confirmed)
 
 Branch note: the request names `feat/company-contacts`. That branch exists but points at `2f01700` (same as
 `main`); the work is uncommitted in the main checkout, and `git branch --show-current` reported `main` at the
@@ -1674,9 +1675,61 @@ are still not given their own sections here.
 
 ### Open items
 
-- Commit, merge and deploy only when the developer asks; migration 0010 not yet applied in production.
+- Committed and merged on 2026-11-29 (`1f896e9`, `6aa7f46`). Deploy and migration 0010 in production: needs developer confirmation.
 - Mobile phone numbers not built.
 - Sending email to contacts is out of scope by design.
+
+## Production data: four more search profiles (2026-11-29, no code change, no commit)
+
+Created in production (`https://leads.peepalx.com`) with `POST /api/profiles` from the logged-in admin's browser
+session. Each payload was validated locally with `createProfileSchema` (via `npx tsx`) before sending. All four
+returned 200 with `active: false` and version 1.
+
+- `4ee76628-c266-4668-bd38-5b47463efdc2` "Full Stack Web Development"
+- `e8f5b286-6f1b-4f5e-b1e5-8e8191824f6e` "Integration & Automation"
+- `ac91eb59-c5ab-41d0-ad7e-ea5d39bfb8f5` "Data Scraping & Extraction" (disqualifying risk flags: captcha bypass,
+  login bypass, personal data harvesting)
+- `72547787-acdf-403c-85dd-a3f95a0e9538` "SEO, Digital Marketing & Advertising"
+
+"Zoho – All Products & Development" (now at version 9) is still the only active profile and the only one on the
+hourly sync. The four new profiles are meant to be fetched on demand with the Fetch jobs button. The older inactive
+profile "TEST – Full stack (low criteria)" was left untouched.
+
+Shared settings (a bit looser than the live Zoho profile; Zoho values in brackets, as stated in the update request):
+
+- AI min score 45 (50); `warmBelowHot` 20; soft rules on; `fitWeight` 60.
+- Competition: max proposals "15 to 20" ("10 to 15"), interviewing 5 (3), invites 15 (10).
+- Minimum hire rate 40% (50%).
+- Budget: job type BOTH with no minimums; `missingBudgetPolicy` NEEDS_REVIEW (FAIL).
+- Payment verification required (soft); `maxJobsToEvaluate` 50.
+- 12 search keywords each; required skills in ANY mode; e-mail alerts off (no recipient).
+
+Record gap: the Zoho profile was recorded on 2026-11-17 as version 1 with AI min score 75; the edits that took it to
+version 9 (and AI min score 50) are not recorded here. Needs developer confirmation if a history is wanted.
+
+### Fetch jobs smoke test (passed 2026-11-29)
+
+- First attempt returned 409 INVALID_STATE "Fetching is not set up for your account": the env-admin login
+  (`<username>@env-admin.invalid`) could not be set as `UPWORK_FETCH_OWNER_EMAIL`. Fixed by `dda01b5` (the setting
+  also accepts `ADMIN_USERNAME`), merged `b667a94`, live on Render as deploy `dep-dc637f95efls73ac0nd0` (14:17 UTC).
+- After that deploy, `GET /api/profiles/4ee76628-.../fetch` returns `canFetch: true`. Fetch request `27937eda`
+  (created 14:20 UTC) was fired, picked up by the routine at 14:35 and marked DONE at 14:39.
+- Import run `8345cdad` (COMPLETED, 14:39-14:42 UTC): 63 source jobs, 36 passed hard filters, 36 AI-scored,
+  21 qualified, 27 rejected, 0 notified (warning NOTIFICATIONS_SKIPPED, alerts off for this profile).
+- The fetch request recorded a partial-detail note: details cut short (14 of 80 wanted); page limit hit with older
+  in-window jobs unseen for keywords "full stack developer" and "web app development".
+
+### Not verified
+
+- Fetch jobs on the other three new profiles (Integration & Automation, Data Scraping & Extraction, SEO).
+- Lead quality and thresholds of the four profiles: the 21 qualified Full Stack leads have not been reviewed.
+
+### Open items (developer)
+
+- Review the Full Stack leads; run Fetch jobs on the other three profiles.
+- The detail-call cap (14 of 80) and the page limit may cut results for broad keywords; consider narrowing them.
+- The Fetch jobs feature itself (`ff35e0a`, migration 0011 `88ec78e`, merged `b966324`, 2026-11-29) has no section in
+  this file yet. Needs a separate update.
 
 ## Environment notes
 
