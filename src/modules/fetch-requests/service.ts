@@ -6,6 +6,7 @@ import { agentRuns, fetchRequests, users } from "@/lib/database/schema";
 import { AppError, forbidden, isUniqueViolation } from "@/lib/http/errors";
 import { sanitizeErrorMessage } from "@/lib/security/sanitize";
 import { recordAudit, userActor } from "@/modules/audit/service";
+import { envAdminEmail } from "@/modules/auth/env-admin";
 import { getProfile, parseStoredConfig } from "@/modules/profiles/service";
 import type { Providers } from "@/modules/providers";
 
@@ -67,11 +68,13 @@ export async function fetchAccess(
   providers: Providers,
   actor: Actor,
 ): Promise<{ allowed: boolean; reason: string | null }> {
-  const ownerEmail = env().UPWORK_FETCH_OWNER_EMAIL;
-  if (!ownerEmail || !providers.routine.configured) {
+  const owner = env().UPWORK_FETCH_OWNER_EMAIL;
+  if (!owner || !providers.routine.configured) {
     return { allowed: false, reason: "Fetching is not set up" };
   }
   if (actor.role === "VIEWER") return { allowed: false, reason: "Viewers cannot fetch jobs" };
+  // A value without "@" is an ADMIN_USERNAME: that login's user row has a reserved env-admin address.
+  const ownerEmail = owner.includes("@") ? owner : envAdminEmail(owner);
   const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, actor.id)).limit(1);
   if (!user || user.email.toLowerCase() !== ownerEmail) {
     return { allowed: false, reason: "Fetching is not set up for your account" };
