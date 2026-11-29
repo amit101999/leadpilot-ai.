@@ -119,3 +119,17 @@ test("duplicates, archives and restores a profile", async ({ page }) => {
   await expect(page.getByText("This profile is archived.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save new version" })).toBeVisible();
 });
+
+test("shows the Fetch jobs button, off with a reason while the Claude routine is not set up", async ({
+  page,
+}) => {
+  await openApp(page);
+  await createProfile(page, `E2E fetch ${randomUUID().slice(0, 6)}`);
+  const button = page.locator("main header").getByRole("button", { name: "Fetch jobs" });
+  await expect(button).toBeVisible();
+  await expect(button).toBeDisabled();
+  await expect(page.locator("main header").getByText("Fetching is not set up")).toBeVisible();
+
+  await page.goto("/dashboard");
+  await expect(page.getByRole("button", { name: "Fetch jobs" })).toBeDisabled();
+});

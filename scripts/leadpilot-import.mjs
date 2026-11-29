@@ -4,7 +4,7 @@
  * results as JSON files under .upwork-sync/ and calls this script; the script validates sizes,
  * attaches fetched job details, chunks the upload and prints short summaries (never the token).
  *
- *   node scripts/leadpilot-import.mjs context [--scheduled]
+ *   node scripts/leadpilot-import.mjs context [--scheduled] [--profile <profileId>]
  *   node scripts/leadpilot-import.mjs screen <profileId>
  *   node scripts/leadpilot-import.mjs commit <profileId>
  *   node scripts/leadpilot-import.mjs status <profileId> <OK|PARTIAL|ERROR> [message] [--window-end ISO]
@@ -123,7 +123,12 @@ const [command, ...args] = process.argv.slice(2);
 
 if (command === "context") {
   const scheduled = args.includes("--scheduled");
-  const data = await api("GET", `/api/import/context?scheduled=${scheduled}`);
+  // --profile: a run started by a "Fetch jobs" click; only that profile, if its request is still open.
+  const flag = args.indexOf("--profile");
+  const profileId = flag >= 0 ? args[flag + 1] : undefined;
+  if (flag >= 0 && !UUID.test(profileId ?? "")) fail("--profile needs the profile id (a UUID)");
+  const query = `scheduled=${scheduled}${profileId ? `&profileId=${profileId}` : ""}`;
+  const data = await api("GET", `/api/import/context?${query}`);
   print(data);
 } else if (command === "screen") {
   const jobs = loadJobs(args[0]);
@@ -191,6 +196,6 @@ if (command === "context") {
   print({ profileId, status, ...(windowEnd ? { windowEnd } : {}) });
 } else {
   fail(
-    "usage: context [--scheduled] | screen <profileId> | commit <profileId> | status <profileId> <OK|PARTIAL|ERROR> [message] [--window-end ISO]",
+    "usage: context [--scheduled] [--profile <profileId>] | screen <profileId> | commit <profileId> | status <profileId> <OK|PARTIAL|ERROR> [message] [--window-end ISO]",
   );
 }

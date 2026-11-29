@@ -96,10 +96,10 @@ describe("sync schedule panel", () => {
     expect(html).not.toContain('role="alert"');
   });
 
-  it("says an inactive profile is never synced", () => {
+  it("says an inactive profile is not scheduled and points to Fetch jobs", () => {
     const html = render(buildSyncOverview(target({}, false), null, now));
     expect(html).toContain("Inactive: not synced");
-    expect(html).toContain("Never: this profile is inactive");
+    expect(html).toContain("Not scheduled: this profile is inactive. Use Fetch jobs");
   });
 
   it("warns when the sync agent stopped checking in, and shows the last problem", () => {

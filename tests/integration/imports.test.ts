@@ -314,7 +314,9 @@ describe("import flow", () => {
     expect(await listed()).toEqual([first]);
     const refused = await commit(token.bearer, second, [upworkJob()]);
     expect(refused.status).toBe(409);
-    expect(JSON.stringify(refused.json)).toContain("Only the active profile receives Upwork jobs");
+    expect(JSON.stringify(refused.json)).toContain(
+      "Only the active profile, or a profile with an open Fetch jobs request",
+    );
 
     expect((await call(activateProfile, { method: "POST", user, params: { id: second } })).status).toBe(200);
     expect(await listed()).toEqual([second]);

@@ -35,7 +35,7 @@ export function SyncSchedule({ overview, now = new Date() }: { overview: SyncOve
   const status = overview.lastStatus ? STATUS[overview.lastStatus] : undefined;
 
   let next = "Off: the sync scheduler is turned off";
-  if (!overview.active) next = "Never: this profile is inactive. Make it active to sync it.";
+  if (!overview.active) next = "Not scheduled: this profile is inactive. Use Fetch jobs, or make it active.";
   else if (overview.enabled && !overview.hasKeywords) next = "Never: add search keywords first";
   else if (overview.enabled && overview.nextSyncAt) {
     next =
@@ -50,7 +50,8 @@ export function SyncSchedule({ overview, now = new Date() }: { overview: SyncOve
       title="Upwork sync schedule"
       description={
         <>
-          Only the active profile is synced. The Claude sync agent checks in every hour; the{" "}
+          Only the active profile is synced on a schedule; any profile can be fetched now with Fetch jobs. The
+          Claude sync agent checks in every hour; the{" "}
           <Link href="/settings#sync-scheduler" className="text-accent hover:underline">
             sync scheduler in Settings
           </Link>{" "}

@@ -40,6 +40,42 @@ With soft rules on, a low budget or an unverified client only lowers the Potenti
 arrive to be scored (changed 2026-11-28; before that the search dropped them although the rules were soft).
 More jobs therefore reach screening, details and AI scoring.
 
+## Fetch jobs button
+
+Any of your profiles (active or not) can be fetched on demand with **Fetch jobs** (profile page, profile list,
+Dashboard). The hourly sync still covers only the active profile.
+
+```
+Click ─► POST /api/profiles/:id/fetch
+   checks: profile owner, OPERATOR+, the routine's owner (UPWORK_FETCH_OWNER_EMAIL), not archived, keywords,
+           no open request (unique index), last request ≥ 10 min ago
+   ├─ fetch_requests row REQUESTED (audited as fetch.request)
+   └─ POST CLAUDE_ROUTINE_FIRE_URL { text: "profile=<id>" }   (src/modules/fetch-requests/routine-trigger.ts)
+        ok → fired_at, session link │ failed → fire_error; the routine's next hourly run picks it up
+Routine run ─► /upwork-sync reads the payload ─► context --profile <id>
+   context: only that profile, due as a manual sync (no interval, active hours or scheduled-sync switch),
+            window = last successful sync − 30 min (24 h if never synced, at most 3 days), 5 pages per keyword
+   screen / commit: allowed into an inactive profile only while its request is open → FETCHING
+   sync-status: OK/PARTIAL → DONE (+ newest run), ERROR → FAILED; the window moves as for any sync
+Open for 2 h without finishing → FAILED "Claude did not finish the fetch within 2 hours"
+```
+
+The page polls `GET /api/profiles/:id/fetch` every 4 seconds while a request is open. Code:
+`src/modules/fetch-requests/`, `src/components/profiles/fetch-jobs-button.tsx`.
+
+**Setup (once):**
+
+1. On claude.ai, open the sync routine and add an **API trigger**. Copy its URL and token (the token is shown
+   once; "Regenerate" replaces it).
+2. On Render, set `CLAUDE_ROUTINE_FIRE_URL`, `CLAUDE_ROUTINE_FIRE_TOKEN` and `UPWORK_FETCH_OWNER_EMAIL` (the
+   e-mail of the LeadPilot user whose import token the routine uses). Without all three the button shows
+   "Fetching is not set up" and nothing is called.
+3. The routine's saved prompt must tell it to read the payload; the `upwork-sync` skill does that (step 1).
+4. Click **Fetch jobs** once and check the run on claude.ai uses the Upwork connector.
+
+**Limits:** the routine API is a research preview and may change; Anthropic allows 30 API starts per hour per
+routine. Each click uses one routine run of your Claude plan.
+
 ## Which jobs a run processes
 
 Every run, including **Run now** on a profile, processes only the jobs the sync delivered for that profile, and finds

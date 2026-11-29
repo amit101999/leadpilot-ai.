@@ -28,8 +28,9 @@ import { getProfile, parseStoredConfig } from "@/modules/profiles/service";
 import type { Providers } from "@/modules/providers";
 import { evaluateHardChecks, type HardRule } from "@/modules/qualification/hard-filters";
 import { createRun } from "@/modules/runs/service";
+import { finishOpenRequest, markPickedUp, openRequest, openRequests } from "@/modules/fetch-requests/service";
 import { getSchedule, getSchedules } from "@/modules/scheduler/service";
-import { buildSyncOverview, scanWindow, syncDue, type SyncOverview } from "./schedule";
+import { buildSyncOverview, fetchWindow, scanWindow, syncDue, type SyncOverview } from "./schedule";
 
 /** Limits handed to the agent so one sync stays small and inside Upwork's browse throttle. */
 export const SYNC_LIMITS = {
@@ -39,6 +40,9 @@ export const SYNC_LIMITS = {
   maxDetailCalls: 40,
   maxJobsPerCommit: 100,
 };
+
+/** A "Fetch jobs" click may cover up to 3 days, so its keyword searches may read more pages. */
+export const FETCH_PAGES_PER_SEARCH = 5;
 
 export const importJobsSchema = z.object({
   profileId: uuidParam,
@@ -81,15 +85,20 @@ async function seenByProfile(db: Database, profileId: string, sourceJobIds: stri
   return new Set(rows.map((r) => r.sourceJobId));
 }
 
-/** The posting-time window of the profile's current sync, from its sync state. */
+/**
+ * The posting-time window of the profile's current sync, from its sync state: a "Fetch jobs" window while a
+ * fetch request is open, otherwise the scheduled one. Must match what the context told the agent.
+ */
 async function profileWindow(db: Database, profile: { id: string; ownerUserId: string }, now: Date) {
   const [state] = await db
     .select({ windowEnd: syncState.windowEnd })
     .from(syncState)
     .where(eq(syncState.profileId, profile.id))
     .limit(1);
+  const windowEnd = state?.windowEnd ?? null;
+  if (await openRequest(db, profile.id)) return fetchWindow(windowEnd, now);
   const schedule = await getSchedule(db, profile.ownerUserId);
-  return scanWindow(state?.windowEnd ?? null, schedule.everyHours, now);
+  return scanWindow(windowEnd, schedule.everyHours, now);
 }
 
 /**
@@ -119,15 +128,21 @@ async function newJobsOnly(
   return { fresh, alreadySeen, outsideWindow };
 }
 
+/**
+ * The profile the agent may write to: the owner's active profile, or any of their profiles with an open
+ * "Fetch jobs" request. Anything else is refused, so a confused agent cannot fill the wrong profile.
+ */
 async function importableProfile(db: Database, actor: Actor, profileId: string) {
   requireRole(actor, "OPERATOR");
   const profile = await getProfile(db, actor, profileId);
-  if (profile.archivedAt || !profile.active) {
+  const requested = profile.archivedAt ? null : await openRequest(db, profile.id);
+  if (profile.archivedAt || (!profile.active && !requested)) {
     throw new AppError(
       "INVALID_STATE",
-      "Only the active profile receives Upwork jobs. Make this profile active first.",
+      "Only the active profile, or a profile with an open Fetch jobs request, receives Upwork jobs.",
     );
   }
+  if (requested) await markPickedUp(db, profile.id);
   return { profile, config: parseStoredConfig(profile.configuration) };
 }
 
@@ -274,11 +289,19 @@ export function searchFilters(config: ProfileConfig) {
   };
 }
 
-/** Profiles the agent should consider, with their search settings and whether each is due now. */
-export async function getImportContext(db: Database, actor: Actor, options: { scheduled: boolean }) {
+/**
+ * Profiles the agent should consider, with their search settings and whether each is due now: the active
+ * profile (by the user's scheduler) and every profile with an open "Fetch jobs" request (always due, as a
+ * manual sync). With `profileId` (a run started by the button) only that profile, if its request is open.
+ */
+export async function getImportContext(
+  db: Database,
+  actor: Actor,
+  options: { scheduled: boolean; profileId?: string },
+) {
   requireRole(actor, "OPERATOR");
   const owner = ownerFilter(actor);
-  const rows = await db
+  const candidates = await db
     .select({ profile: searchProfiles, lastSyncedAt: syncState.lastSyncedAt, windowEnd: syncState.windowEnd })
     .from(searchProfiles)
     .leftJoin(syncState, eq(syncState.profileId, searchProfiles.id))
@@ -286,9 +309,16 @@ export async function getImportContext(db: Database, actor: Actor, options: { sc
       and(
         owner ? eq(searchProfiles.ownerUserId, owner) : undefined,
         isNull(searchProfiles.archivedAt),
-        eq(searchProfiles.active, true),
+        options.profileId ? eq(searchProfiles.id, options.profileId) : undefined,
       ),
     );
+  const requests = await openRequests(
+    db,
+    candidates.map((r) => r.profile.id),
+  );
+  const rows = candidates.filter(({ profile }) =>
+    options.profileId ? requests.has(profile.id) : profile.active || requests.has(profile.id),
+  );
   const scheduledAllowed = env().UPWORK_SYNC_SCHEDULED_ALLOWED;
   const now = new Date();
   // Each owner's scheduler decides when their (single) active profile is synced.
@@ -305,6 +335,24 @@ export async function getImportContext(db: Database, actor: Actor, options: { sc
       config: parseStoredConfig(profile.configuration),
     }))
     .map(({ profile, lastSyncedAt, windowEnd, schedule, config }) => {
+      const request = requests.get(profile.id);
+      if (request) {
+        // A click is a manual sync: no interval, active hours or scheduled-sync switch applies.
+        const hasKeywords = config.search.keywords.length > 0;
+        return {
+          id: profile.id,
+          name: profile.name,
+          due: hasKeywords,
+          reason: hasKeywords ? null : "No search keywords",
+          fetchRequestId: request.id,
+          lastSyncedAt,
+          window: fetchWindow(windowEnd, now),
+          everyHours: schedule.everyHours,
+          pagesPerSearch: FETCH_PAGES_PER_SEARCH,
+          keywords: config.search.keywords,
+          filters: searchFilters(config),
+        };
+      }
       const target = { schedule, active: true, keywords: config.search.keywords };
       let decision = syncDue(target, lastSyncedAt, now);
       if (options.scheduled && !scheduledAllowed) {
@@ -321,10 +369,12 @@ export async function getImportContext(db: Database, actor: Actor, options: { sc
         name: profile.name,
         due: decision.due,
         reason: decision.due ? null : decision.reason,
+        fetchRequestId: null,
         lastSyncedAt,
         // Scan only jobs posted in this window; a successful sync reports `window.to` as its windowEnd.
         window: scanWindow(windowEnd, schedule.everyHours, now),
         everyHours: schedule.everyHours,
+        pagesPerSearch: SYNC_LIMITS.pagesPerSearch,
         keywords: config.search.keywords,
         filters: searchFilters(config),
       };
@@ -517,6 +567,8 @@ export async function recordSyncStatus(db: Database, actor: Actor, input: z.infe
       lastError: syncState.lastError,
       updatedAt: syncState.updatedAt,
     });
+  // A "Fetch jobs" request for the profile ends with this report.
+  await finishOpenRequest(db, input.profileId, input.status, input.message);
   return { profileId: input.profileId, ...values, ...stored };
 }
 

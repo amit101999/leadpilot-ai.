@@ -125,6 +125,9 @@ export const integrationState = pgEnum("integration_state", [
 
 export const auditActorType = pgEnum("audit_actor_type", ["USER", "SYSTEM", "EXECUTOR", "WEBHOOK"]);
 
+/** A "Fetch jobs" click: REQUESTED until the agent first reports in, then FETCHING, then DONE or FAILED. */
+export const fetchRequestStatus = pgEnum("fetch_request_status", ["REQUESTED", "FETCHING", "DONE", "FAILED"]);
+
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -734,6 +737,44 @@ export const syncState = pgTable("sync_state", {
   lastError: text("last_error"),
   updatedAt: updatedAt(),
 });
+
+/**
+ * "Fetch jobs" requests: a user asked the Upwork sync agent to fetch one profile now (any of their
+ * profiles, active or not). At most one open (REQUESTED or FETCHING) request per profile.
+ */
+export const fetchRequests = pgTable(
+  "fetch_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => searchProfiles.id, { onDelete: "cascade" }),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    status: fetchRequestStatus("status").notNull().default("REQUESTED"),
+    /** When the cloud routine accepted the start call; null when it failed (the hourly run picks it up). */
+    firedAt: timestamp("fired_at", { withTimezone: true }),
+    /** Why the start call failed, sanitized. */
+    fireError: text("fire_error"),
+    /** Link to the routine's session on claude.ai, as returned by the start call. */
+    sessionUrl: text("session_url"),
+    /** The agent's first call for this request. */
+    pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** The newest run started for the profile while the request was open. */
+    runId: uuid("run_id").references(() => agentRuns.id, { onDelete: "set null" }),
+    /** Sanitized reason for FAILED, or the agent's note for a partial fetch. */
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // A second click while one is open is refused by the database, even for two clicks at the same moment.
+    uniqueIndex("fetch_requests_one_open_per_profile_uq")
+      .on(t.profileId)
+      .where(sql`${t.status} in ('REQUESTED', 'FETCHING')`),
+    index("fetch_requests_profile_created_idx").on(t.profileId, t.createdAt),
+  ],
+);
 
 /**
  * The Upwork sync scheduler, one per user: when the agent syncs that user's active profile. It does not

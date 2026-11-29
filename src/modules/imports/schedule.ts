@@ -46,6 +46,21 @@ export function scanWindow(windowEnd: Date | null, everyHours: number, now: Date
   return { from: new Date(Math.min(Math.max(start, earliest), now.getTime())), to: now };
 }
 
+/** A "Fetch jobs" click on a profile that never synced scans this far back. */
+export const FETCH_FIRST_WINDOW_MS = 24 * 3_600_000;
+/** A "Fetch jobs" click never scans further back than this, however long ago the profile last synced. */
+export const FETCH_MAX_WINDOW_MS = 72 * 3_600_000;
+
+/**
+ * The window of a "Fetch jobs" click: from the end of the profile's last successful scan (minus the
+ * overlap), or the last 24 hours when it never synced, at most 3 days back, up to now. Pure.
+ */
+export function fetchWindow(windowEnd: Date | null, now: Date): ScanWindow {
+  const start = windowEnd ? windowEnd.getTime() - WINDOW_OVERLAP_MS : now.getTime() - FETCH_FIRST_WINDOW_MS;
+  const earliest = now.getTime() - FETCH_MAX_WINDOW_MS;
+  return { from: new Date(Math.min(Math.max(start, earliest), now.getTime())), to: now };
+}
+
 const STEP_MS = 5 * 60_000;
 const SEARCH_LIMIT_MS = 48 * 3_600_000;
 /** The cloud routine wakes hourly; a profile due for longer than this means the routine is not checking in. */

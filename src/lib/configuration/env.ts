@@ -63,6 +63,28 @@ const envSchema = z.object({
    */
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(2),
 
+  /**
+   * "Fetch jobs" button: the Claude cloud routine's API trigger (URL and its per-routine token from claude.ai)
+   * and the LeadPilot user whose profiles that routine can fetch (the owner of the routine's import token).
+   * All three or none; without them the button reports that fetching is not set up.
+   */
+  CLAUDE_ROUTINE_FIRE_URL: optionalString.pipe(
+    z
+      .url()
+      .refine((v) => new URL(v).protocol === "https:" && new URL(v).hostname === "api.anthropic.com", {
+        message: "must be an https://api.anthropic.com/... routine fire URL",
+      })
+      .optional(),
+  ),
+  CLAUDE_ROUTINE_FIRE_TOKEN: optionalString,
+  UPWORK_FETCH_OWNER_EMAIL: optionalString.pipe(
+    z
+      .email()
+      .transform((v) => v.toLowerCase())
+      .optional(),
+  ),
+  CLAUDE_ROUTINE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+
   /** Scheduled (unattended) Upwork syncs get no due profiles until this is "true"; manual syncs always work. */
   UPWORK_SYNC_SCHEDULED_ALLOWED: z
     .enum(["true", "false"])
@@ -78,6 +100,22 @@ const envSchemaWithGuards = envSchema.superRefine((config, ctx) => {
       path: [config.ADMIN_USERNAME ? "ADMIN_PASSWORD" : "ADMIN_USERNAME"],
       message: "ADMIN_USERNAME and ADMIN_PASSWORD must be set together",
     });
+  }
+  const fetchSettings = {
+    CLAUDE_ROUTINE_FIRE_URL: config.CLAUDE_ROUTINE_FIRE_URL,
+    CLAUDE_ROUTINE_FIRE_TOKEN: config.CLAUDE_ROUTINE_FIRE_TOKEN,
+    UPWORK_FETCH_OWNER_EMAIL: config.UPWORK_FETCH_OWNER_EMAIL,
+  };
+  const missing = Object.entries(fetchSettings).filter(([, value]) => !value);
+  if (missing.length > 0 && missing.length < 3) {
+    for (const [name] of missing) {
+      ctx.addIssue({
+        code: "custom",
+        path: [name],
+        message:
+          "CLAUDE_ROUTINE_FIRE_URL, CLAUDE_ROUTINE_FIRE_TOKEN and UPWORK_FETCH_OWNER_EMAIL must be set together",
+      });
+    }
   }
 });
 
