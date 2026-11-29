@@ -57,3 +57,29 @@ describe("admin login settings", () => {
     );
   });
 });
+
+describe("Fetch jobs settings", () => {
+  const ALL = {
+    CLAUDE_ROUTINE_FIRE_URL: "https://api.anthropic.com/v1/claude_code/routines/trig_x/fire",
+    CLAUDE_ROUTINE_FIRE_TOKEN: "token",
+    UPWORK_FETCH_OWNER_EMAIL: "Owner@Example.com",
+  };
+
+  it("is off by default and accepts all three together", () => {
+    expect(load({}).CLAUDE_ROUTINE_FIRE_URL).toBeUndefined();
+    expect(load(ALL).UPWORK_FETCH_OWNER_EMAIL).toBe("owner@example.com");
+  });
+
+  it("refuses a partial setup, naming the missing settings", () => {
+    expect(() => load({ CLAUDE_ROUTINE_FIRE_TOKEN: "token" })).toThrow(/CLAUDE_ROUTINE_FIRE_URL/);
+  });
+
+  it("only sends the token to api.anthropic.com over https", () => {
+    expect(() => load({ ...ALL, CLAUDE_ROUTINE_FIRE_URL: "https://evil.example/fire" })).toThrow(
+      /CLAUDE_ROUTINE_FIRE_URL/,
+    );
+    expect(() =>
+      load({ ...ALL, CLAUDE_ROUTINE_FIRE_URL: "http://api.anthropic.com/v1/claude_code/routines/x/fire" }),
+    ).toThrow(/CLAUDE_ROUTINE_FIRE_URL/);
+  });
+});

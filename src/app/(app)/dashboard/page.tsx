@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DailyChart } from "@/components/dashboard/daily-chart";
 import { MetricStrip } from "@/components/dashboard/metric-strip";
+import { FetchLauncher } from "@/components/profiles/fetch-launcher";
 import { FunnelRail } from "@/components/runs/funnel-rail";
-import { toLaunchable } from "@/components/runs/launchable";
-import { RunLauncher } from "@/components/runs/run-launcher";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
@@ -16,6 +15,7 @@ import { isSafeLinkHref } from "@/lib/security/url";
 import { formatCount, formatMicroUsd, formatMoney, shortId } from "@/lib/ui/format";
 import { getAiSpendSummary } from "@/modules/ai-usage/service";
 import { getDashboard } from "@/modules/dashboard/service";
+import { fetchStates } from "@/modules/fetch-requests/service";
 import { listProfiles } from "@/modules/profiles/service";
 import { getProviders } from "@/modules/providers";
 
@@ -29,8 +29,11 @@ export default async function DashboardPage() {
     listProfiles(db, actor),
     getAiSpendSummary(db, actor, "30"),
   ]);
-  const launchable = toLaunchable(profiles);
-  const defaultProfile = launchable.find((p) => p.active) ?? launchable[0];
+  // "Fetch jobs" works on your own profiles that are not archived, the active one first.
+  const fetchable = profiles
+    .filter((p) => !p.archivedAt && p.ownerUserId === actor.id)
+    .sort((a, b) => Number(b.active) - Number(a.active));
+  const states = await fetchStates(db, getProviders(), actor, fetchable);
   const latest = data.latestRun;
   const t = data.totals;
 
@@ -61,11 +64,13 @@ export default async function DashboardPage() {
             )}
           </p>
         </div>
-        <RunLauncher
-          profiles={launchable}
-          selectedId={defaultProfile?.id ?? null}
-          canRun={hasRole(actor, "OPERATOR")}
-        />
+        {hasRole(actor, "OPERATOR") && (
+          <FetchLauncher
+            profiles={fetchable.map((p) => ({ id: p.id, name: p.name, active: p.active }))}
+            selectedId={fetchable[0]?.id ?? null}
+            states={Object.fromEntries(states)}
+          />
+        )}
       </header>
 
       <MetricStrip
@@ -124,7 +129,7 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <EmptyState title="No runs yet">
-            Pick a search profile above and select Run agent to find your first leads.
+            Pick a search profile above and select Fetch jobs to find your first leads.
           </EmptyState>
         )}
       </Panel>

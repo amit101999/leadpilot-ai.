@@ -4,6 +4,7 @@ import { ApolloClient } from "@/modules/apollo/client";
 import type { CompanyDataProvider } from "@/modules/apollo/types";
 import { OpenAiCompanyChecker, type CompanyAiChecker } from "@/modules/company-search/ai-check";
 import { OpenAiEvaluator } from "@/modules/ai/openai-evaluator";
+import { ClaudeRoutineTrigger, type RoutineTrigger } from "@/modules/fetch-requests/routine-trigger";
 import { ImportJobSourceProvider } from "@/modules/job-sources/import-provider";
 import type { JobSourceProvider } from "@/modules/job-sources/types";
 import { BrevoEmailProvider } from "@/modules/notifications/brevo-email";
@@ -24,6 +25,8 @@ export interface Providers {
   companies: CompanyDataProvider;
   /** Optional AI relevance check for Company Leads (same OpenAI settings as job scoring). */
   companyAi: CompanyAiChecker;
+  /** Starts the Claude cloud routine that fetches Upwork jobs ("Fetch jobs" button). */
+  routine: RoutineTrigger;
 }
 
 let cached: Providers | undefined;
@@ -48,6 +51,11 @@ export function getProviders(): Providers {
     email: createEmailProvider(config),
     companies: new ApolloClient({ apiKey: config.APOLLO_API_KEY, timeoutMs: config.APOLLO_TIMEOUT_MS }),
     companyAi: new OpenAiCompanyChecker(config.OPENAI_API_KEY, config.OPENAI_MODEL, config.OPENAI_TIMEOUT_MS),
+    routine: new ClaudeRoutineTrigger({
+      fireUrl: config.CLAUDE_ROUTINE_FIRE_URL,
+      token: config.CLAUDE_ROUTINE_FIRE_TOKEN,
+      timeoutMs: config.CLAUDE_ROUTINE_TIMEOUT_MS,
+    }),
   };
   return cached;
 }

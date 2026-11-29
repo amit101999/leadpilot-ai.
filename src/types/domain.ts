@@ -4,6 +4,7 @@ import type {
   companyResultStatus,
   companySearchRunStatus,
   contactJobStatus,
+  fetchRequestStatus,
   suppressionKind,
   integrationState,
   jobProcessingStatus,
@@ -25,6 +26,7 @@ export type IntegrationState = (typeof integrationState.enumValues)[number];
 export type AiCallStatus = (typeof aiCallStatus.enumValues)[number];
 export type CompanySearchRunStatus = (typeof companySearchRunStatus.enumValues)[number];
 export type CompanyResultStatus = (typeof companyResultStatus.enumValues)[number];
+export type FetchRequestStatus = (typeof fetchRequestStatus.enumValues)[number];
 
 export const RUN_STAGES: readonly RunStage[] = [
   "SOURCE_CHECK",

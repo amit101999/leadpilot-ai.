@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FetchJobsButton } from "@/components/profiles/fetch-jobs-button";
 import { ProfileActions } from "@/components/profiles/profile-actions";
 import { ProfileEditor } from "@/components/profiles/profile-editor";
 import { SyncSchedule } from "@/components/profiles/sync-schedule";
@@ -13,10 +14,12 @@ import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/database/client";
 import { AppError } from "@/lib/http/errors";
 import { uuidParam } from "@/lib/validation/common";
+import { getFetchState } from "@/modules/fetch-requests/service";
 import { listSyncOverviews } from "@/modules/imports/service";
 import { listRecipients } from "@/modules/notifications/recipients";
 import { diffConfigs } from "@/modules/profiles/diff";
 import { getProfile, listVersionsWithAuthors, parseStoredConfig } from "@/modules/profiles/service";
+import { getProviders } from "@/modules/providers";
 
 export const metadata: Metadata = { title: "Search profile" };
 
@@ -32,10 +35,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   }
-  const [versionRows, recipientViews, syncOverviews] = await Promise.all([
+  const [versionRows, recipientViews, syncOverviews, fetchState] = await Promise.all([
     listVersionsWithAuthors(db, actor, profile.id),
     listRecipients(db, actor, true, profile.ownerUserId),
     listSyncOverviews(db, actor, [profile.id]),
+    getFetchState(db, getProviders(), actor, profile.id),
   ]);
   const syncOverview = syncOverviews.get(profile.id);
   const canEdit = hasRole(actor, "OPERATOR");
@@ -84,9 +88,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           </p>
         </div>
         {canEdit && (
-          <ProfileActions
-            profile={{ id: profile.id, name: profile.name, active: profile.active, archived }}
-          />
+          <div className="flex flex-col items-end gap-2">
+            <ProfileActions
+              profile={{ id: profile.id, name: profile.name, active: profile.active, archived }}
+            />
+            <FetchJobsButton profileId={profile.id} initial={fetchState} />
+          </div>
         )}
       </header>
 

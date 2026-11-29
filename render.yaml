@@ -44,6 +44,13 @@ services:
         sync: false
       - key: APOLLO_API_KEY # Company Leads (Apollo.io); optional
         sync: false
+      # "Fetch jobs" button (docs/upwork-sync.md#fetch-jobs-button); optional, all three or none.
+      - key: CLAUDE_ROUTINE_FIRE_URL # the routine's API trigger URL (https://api.anthropic.com/...)
+        sync: false
+      - key: CLAUDE_ROUTINE_FIRE_TOKEN # the routine's API trigger token (starts only that routine)
+        sync: false
+      - key: UPWORK_FETCH_OWNER_EMAIL # LeadPilot user who owns the routine's import token
+        sync: false
       - key: EMAIL_FROM # a sender verified in Brevo, e.g. "LeadPilot <alerts@peepalx.com>"
         sync: false
       # Optional single admin login (username + password, no seed needed); both or neither, password 8+ characters.
