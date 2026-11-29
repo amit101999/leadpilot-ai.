@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { DataTable, type PageMeta } from "@/components/table/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/table/filters";
-import { Badge, StatusBadge, statusLabel } from "@/components/ui/badge";
+import { Badge, FitLevelBadge, StatusBadge, statusLabel } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
 import { formatMoney } from "@/lib/ui/format";
@@ -103,7 +103,10 @@ const columns: ColumnDef<JobRow, unknown>[] = [
           –
         </span>
       ) : (
-        <span className="tabular font-semibold">{row.original.score}</span>
+        <div className="flex flex-col items-end gap-1">
+          <span className="tabular font-semibold">{row.original.score}</span>
+          <FitLevelBadge score={row.original.score} />
+        </div>
       ),
   },
   {

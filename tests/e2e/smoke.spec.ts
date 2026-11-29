@@ -87,10 +87,24 @@ test("search history, run detail, job detail, leads and all jobs (after a run)",
   await page.goto("/leads?decision=any");
   await expect(page.getByLabel("Status")).toHaveValue("any");
 
+  // Fit levels: qualified leads score 55+, so each shows Good or Best fit; the filter keeps only one band.
+  await page.goto("/leads?fitLevel=BEST_FIT");
+  await expect(page.getByLabel("Fit level")).toHaveValue("BEST_FIT");
+  const bestFit = page.getByRole("table", { name: "Qualified leads" });
+  await expect(bestFit.getByText("Best fit", { exact: true }).first()).toBeVisible();
+  await expect(bestFit.getByText("Good", { exact: true })).toHaveCount(0);
+
   await page.goto("/jobs?status=FILTERED_OUT");
   await expect(
     page.getByRole("table", { name: "All discovered jobs" }).getByText("Filtered out").first(),
   ).toBeVisible();
+});
+
+test("sends the security headers, including HSTS", async ({ page }) => {
+  const headers = (await page.request.get("/login")).headers();
+  expect(headers["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
 });
 
 test("AI usage page shows estimated spend and switches time range", async ({ page }) => {

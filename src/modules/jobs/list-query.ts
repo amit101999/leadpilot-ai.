@@ -2,6 +2,7 @@ import { z } from "zod";
 import { jobProcessingStatus, notificationStatus, qualificationDecision } from "@/lib/database/schema";
 import { isDecimalString } from "@/lib/money/decimal";
 import { paginationQuery, q } from "@/lib/validation/common";
+import { FIT_LEVELS } from "@/modules/qualification/fit-level";
 
 const amount = q.string(20).refine((v) => v === undefined || isDecimalString(v), "Invalid amount");
 
@@ -15,6 +16,8 @@ export const leadListQuery = z.object({
   budgetMax: amount,
   scoreMin: q.int(0, 100),
   scoreMax: q.int(0, 100),
+  /** Bad / Decent / Good / Best fit (comma list), as lead-score bands. */
+  fitLevel: q.enumList(FIT_LEVELS),
   skill: q.string(80),
   paymentVerified: q.enumOf(["true", "false", "unknown"] as const),
   discoveredFrom: q.date(),

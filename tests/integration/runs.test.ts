@@ -162,6 +162,27 @@ describe("runs API", () => {
       expect(lead.budgetType).toBe("FIXED");
     }
 
+    // Fit-level filter: the same leads split into score bands, with no lead lost or counted twice.
+    const band = async (level: string) =>
+      (
+        await call(listLeads, {
+          user,
+          path: `/api/leads?profileId=${profile.id}&decision=any&fitLevel=${level}`,
+        })
+      ).json.data as Array<{ score: number | null }>;
+    const best = await band("BEST_FIT");
+    expect(best.every((l) => l.score !== null && l.score >= 75)).toBe(true);
+    const goodOrBetter = await band("GOOD,BEST_FIT");
+    expect(goodOrBetter.every((l) => l.score !== null && l.score >= 50)).toBe(true);
+    expect(goodOrBetter.length).toBeGreaterThanOrEqual(best.length);
+    const all = (
+      await call(listLeads, { user, path: `/api/leads?profileId=${profile.id}&decision=any&pageSize=100` })
+    ).json.data as Array<{ score: number | null }>;
+    const bands = await Promise.all(["BAD", "DECENT", "GOOD", "BEST_FIT"].map(band));
+    expect(bands.reduce((n, b) => n + b.length, 0)).toBe(all.filter((l) => l.score !== null).length);
+    const invalid = await call(listLeads, { user, path: `/api/leads?fitLevel=GREAT` });
+    expect(invalid.status).toBe(400);
+
     const perRun = await call(runJobs, { user, params: { id: runId } });
     expect(perRun.status).toBe(200);
     const anyJob = jobs.json.data[0] as { id: string };

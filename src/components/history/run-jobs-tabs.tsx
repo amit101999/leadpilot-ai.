@@ -2,7 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { StatusBadge } from "@/components/ui/badge";
+import { FitLevelBadge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/panel";
 import { isSafeLinkHref } from "@/lib/security/url";
 import { cn } from "@/lib/ui/cn";
@@ -155,6 +155,7 @@ export function RunJobsTabs({ jobs }: { jobs: RunJob[] }) {
                         <span className="text-[13px] font-normal text-muted">/100</span>
                       </span>
                     )}
+                    <FitLevelBadge score={job.score} />
                     <StatusBadge status={job.processingStatus} />
                   </div>
                 </li>
