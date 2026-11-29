@@ -13,7 +13,7 @@ import {
   SearchFilter,
   SelectFilter,
 } from "@/components/table/filters";
-import { Badge, StatusBadge, statusLabel } from "@/components/ui/badge";
+import { Badge, FitLevelBadge, StatusBadge, statusLabel } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
 import { isSafeLinkHref } from "@/lib/security/url";
@@ -134,6 +134,7 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
           {row.original.score ?? "–"}
           <span className="font-normal text-muted">/100</span>
         </span>
+        <FitLevelBadge score={row.original.score} className="mt-1" />
         {row.original.fitScore !== null && row.original.potentialScore !== null && (
           <span className="tabular text-[12px] text-muted">
             fit {row.original.fitScore} · potential {row.original.potentialScore}
@@ -206,6 +207,7 @@ export function LeadsTable({
           "budgetMax",
           "scoreMin",
           "scoreMax",
+          "fitLevel",
           "skill",
           "paymentVerified",
           "discoveredFrom",
@@ -227,6 +229,18 @@ export function LeadsTable({
         <SearchFilter param="skill" label="Skill" placeholder="e.g. React" />
         <NumberFilter param="budgetMin" label="Min. budget" min={0} max={10_000_000} />
         <NumberFilter param="budgetMax" label="Max. budget" min={0} max={10_000_000} />
+        <SelectFilter
+          param="fitLevel"
+          label="Fit level"
+          allLabel="Any"
+          options={[
+            { value: "BEST_FIT", label: "Best fit (75-100)" },
+            { value: "GOOD,BEST_FIT", label: "Good or better (50-100)" },
+            { value: "GOOD", label: "Good (50-74)" },
+            { value: "DECENT", label: "Decent (25-49)" },
+            { value: "BAD", label: "Bad (0-24)" },
+          ]}
+        />
         <NumberFilter param="scoreMin" label="Min. score" min={0} max={100} />
         <NumberFilter param="scoreMax" label="Max. score" min={0} max={100} />
         <SelectFilter

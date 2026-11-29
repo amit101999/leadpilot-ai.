@@ -1,4 +1,4 @@
-# LeadPilot: pending work (as of 2026-11-17)
+# LeadPilot: pending work (as of 2026-11-17; coding table updated 2026-11-29)
 
 Everything still needed to make LeadPilot fully work in production, grouped by area. Each item says **what**,
 **why**, **who** does it (**You** = needs your accounts, clicks or secrets; **Claude** = code/config I can do) and
@@ -193,8 +193,8 @@ connector, searches Upwork and sends the jobs to LeadPilot's import API (`docs/u
 | #   | Priority | Item                                                                                                                                                                                                                             | Effort            |
 | --- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | 1   | P1       | User management (script or Settings → Users page), see [Login and users 2](#login-and-users)                                                                                                                                     | ½–1 day           |
-| 2   | P1       | HSTS header for production                                                                                                                                                                                                       | 30 min            |
-| 3   | P1       | Check and, if needed, fix `clientIp` behind Render                                                                                                                                                                               | 15–60 min         |
+| 2   | Done     | HSTS header for production (2026-11-29, `next.config.ts`, one year, includeSubDomains, no preload)                                                                                                                               | 30 min            |
+| 3   | Done     | `clientIp` behind Render: reads only proxy-added X-Forwarded-For entries (`TRUSTED_PROXY_HOPS`, verified 2026-11-21)                                                                                                             | 15–60 min         |
 | 4   | P1       | Weekly database backup job (GitHub Actions + `pg_dump`)                                                                                                                                                                          | 1 h               |
 | 5   | P2       | Content-Security-Policy header (defence against script injection)                                                                                                                                                                | ½ day             |
 | 6   | P2       | Data-retention cleanup job                                                                                                                                                                                                       | ½ day             |
@@ -204,7 +204,7 @@ connector, searches Upwork and sends the jobs to LeadPilot's import API (`docs/u
 | 10  | P2       | Dev-only `npm audit` advisories (`eslint-config-next`, `drizzle-kit`); 0 in production dependencies                                                                                                                              | wait for upstream |
 | 11  | P1       | Lead grading step 2: the sync reads the freelancer's Upwork profile (read-only, weekly) and the AI judges fit against it                                                                                                         | 1 day             |
 | 12  | P1       | Lead grading step 3: daily digest e-mail of Warm leads                                                                                                                                                                           | ½ day             |
-| 13  | P2       | "Sync now" button on the profile page: fires the cloud routine through its API trigger (token stored as a Render secret)                                                                                                         | ½ day             |
+| 13  | Done     | "Fetch jobs" button (2026-11-29) on the profile page: fires the cloud routine through its API trigger (token stored as a Render secret)                                                                                          | ½ day             |
 
 ## Planning and system-design decisions (yours)
 

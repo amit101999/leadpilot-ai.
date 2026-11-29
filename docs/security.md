@@ -53,7 +53,8 @@ What protects LeadPilot today, where it lives in the code, and the risks that re
   cookies.
 - Response headers (`next.config.ts`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation off),
-  no `X-Powered-By`. No HSTS header yet (Render does not add one; see [PENDING.md](PENDING.md)).
+  `Strict-Transport-Security: max-age=31536000; includeSubDomains` (HSTS, no preload; browsers ignore it over
+  plain http, so local development is unaffected), no `X-Powered-By`.
 
 **Secrets and logging**
 

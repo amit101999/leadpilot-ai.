@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/ui/cn";
+import { FIT_LEVEL_RANGES, fitLevelOf, type FitLevel } from "@/modules/qualification/fit-level";
 
 const badgeVariants = cva(
   "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
@@ -86,6 +87,31 @@ export function StatusBadge({ status, className }: { status: string; className?:
   return (
     <Badge tone={entry.tone} className={className}>
       {entry.label}
+    </Badge>
+  );
+}
+
+const FIT_TONES: Record<FitLevel, BadgeTone> = {
+  BAD: "danger",
+  DECENT: "warning",
+  GOOD: "accent",
+  BEST_FIT: "success",
+};
+
+/** Bad / Decent / Good / Best fit for a lead score; nothing when there is no score. */
+export function FitLevelBadge({
+  score,
+  className,
+}: {
+  score: number | null | undefined;
+  className?: string;
+}) {
+  const level = fitLevelOf(score);
+  if (!level) return null;
+  const { label, min, max } = FIT_LEVEL_RANGES[level];
+  return (
+    <Badge tone={FIT_TONES[level]} className={className} title={`Lead score ${min}-${max}`}>
+      {label}
     </Badge>
   );
 }

@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { FIT_LEVEL_RANGES, type FitLevel } from "@/modules/qualification/fit-level";
 import { ownerFilter, type Actor } from "@/lib/auth/authorization";
 import type { Database } from "@/lib/database/client";
 import { notFound } from "@/lib/http/errors";
@@ -129,6 +130,7 @@ export interface LeadListFilters {
   budgetMax?: string;
   scoreMin?: number;
   scoreMax?: number;
+  fitLevel?: FitLevel[];
   skill?: string;
   paymentVerified?: "true" | "false" | "unknown";
   discoveredFrom?: Date;
@@ -190,6 +192,14 @@ export async function listLeads(db: Database, actor: Actor, f: LeadListFilters) 
     f.budgetMax ? sql`j.budget_amount <= ${f.budgetMax}::numeric` : undefined,
     f.scoreMin !== undefined ? sql`l.score >= ${f.scoreMin}` : undefined,
     f.scoreMax !== undefined ? sql`l.score <= ${f.scoreMax}` : undefined,
+    f.fitLevel && f.fitLevel.length > 0
+      ? sql`(${sql.join(
+          [...new Set(f.fitLevel)].map(
+            (level) => sql`l.score between ${FIT_LEVEL_RANGES[level].min} and ${FIT_LEVEL_RANGES[level].max}`,
+          ),
+          sql` or `,
+        )})`
+      : undefined,
     f.skill
       ? sql`exists (select 1 from jsonb_array_elements_text(j.skills) s where s ilike ${`%${escapeLike(f.skill)}%`})`
       : undefined,

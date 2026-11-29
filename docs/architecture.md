@@ -96,6 +96,11 @@ Transitions are declared in `src/modules/runs/transitions.ts`; any other transit
    `ai.minScore − leads.warmBelowHot` (default 20 below), kept as a qualified lead but not alerted. Cold: below that,
    rejected. A disqualifying risk flag rejects; severe flags (per risk sensitivity) send the job to review.
    `qualifications` stores `fit_score`, `potential_score` and `tier`; `score` is the lead score.
+5. **Fit level** (display and filter only, `src/modules/qualification/fit-level.ts`): the lead score in four bands,
+   lower bound inclusive: **Bad** 0-24, **Decent** 25-49, **Good** 50-74, **Best fit** 75-100. Shown as a badge
+   on the Leads and All Jobs tables, run results and the job page; the Leads page filters by it
+   (`/api/leads?fitLevel=GOOD,BEST_FIT`, also honoured by the leads CSV export). It is derived, not stored, and
+   does not change alerts: those still follow the Hot/Warm/Cold tier.
 
 ## AI usage and cost tracking
 
