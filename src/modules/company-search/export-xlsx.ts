@@ -4,6 +4,7 @@ import type { Actor } from "@/lib/auth/authorization";
 import type { Database } from "@/lib/database/client";
 import { companies, companyExports, companySearchResults } from "@/lib/database/schema";
 import type { CompanySearchCriteria } from "./criteria-schema";
+import { GOOD_EMAIL_STATUSES, listRunContacts, touchContacts, type RunContactView } from "./contacts";
 import { getRun, publicCompany } from "./service";
 
 /**
@@ -107,6 +108,38 @@ function addCompanySheet(
   return sheet;
 }
 
+export type ExportContact = RunContactView;
+
+/** One row per revealed person, with the source and date for anyone who asks where the data came from. */
+function addContactsSheet(book: ExcelJS.Workbook, contacts: ExportContact[]) {
+  const sheet = book.addWorksheet("Contacts", { views: [{ state: "frozen", ySplit: 1 }] });
+  const columns: { header: string; width: number; value: (c: ExportContact) => string | null }[] = [
+    { header: "Company Name", width: 30, value: (c) => safeCellText(c.companyName) },
+    { header: "Company Website", width: 26, value: (c) => safeCellText(c.companyDomain) },
+    { header: "First Name", width: 16, value: (c) => safeCellText(c.firstName) },
+    { header: "Last Name", width: 18, value: (c) => safeCellText(c.lastName) },
+    { header: "Job Title", width: 32, value: (c) => safeCellText(c.title) },
+    { header: "Seniority", width: 14, value: (c) => safeCellText(c.seniority) },
+    { header: "Email", width: 32, value: (c) => safeCellText(c.email) },
+    { header: "Email Status", width: 16, value: (c) => safeCellText(c.emailStatus) },
+    { header: "LinkedIn URL", width: 36, value: (c) => safeCellText(c.linkedinUrl) },
+    { header: "City", width: 16, value: (c) => safeCellText(c.city) },
+    { header: "Country", width: 16, value: (c) => safeCellText(c.country) },
+    { header: "Source", width: 14, value: () => "Apollo.io" },
+    {
+      header: "Retrieved On",
+      width: 14,
+      value: (c) => (c.revealedAt ? new Date(c.revealedAt).toISOString().slice(0, 10) : null),
+    },
+  ];
+  sheet.columns = columns.map((c) => ({ header: c.header, key: c.header, width: c.width }));
+  for (const contact of contacts)
+    sheet.addRow(Object.fromEntries(columns.map((c) => [c.header, c.value(contact)])));
+  sheet.getRow(1).font = { bold: true };
+  sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EEF2" } };
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
+}
+
 /**
  * Builds the workbook for one run: "Companies" (relevant, one row per company, header frozen, filters on),
  * "Search" (the frozen criteria and what the run spent) and, optionally, "Not relevant" with the reasons.
@@ -129,6 +162,8 @@ export async function buildCompanyWorkbook(input: {
   };
   relevant: ExportCompany[];
   irrelevant?: ExportCompany[];
+  /** Revealed people to list on a Contacts sheet (already filtered for do-not-contact and email status). */
+  contacts?: ExportContact[];
 }): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
   book.creator = "LeadPilot";
@@ -179,6 +214,7 @@ export async function buildCompanyWorkbook(input: {
   if (input.irrelevant) {
     addCompanySheet(book, "Not relevant", input.irrelevant, input.searchName, true, withAi);
   }
+  if (input.contacts) addContactsSheet(book, input.contacts);
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
@@ -187,7 +223,7 @@ export async function exportRunWorkbook(
   db: Database,
   actor: Actor,
   runId: string,
-  options: { includeIrrelevant: boolean },
+  options: { includeIrrelevant: boolean; allEmailStatuses?: boolean },
 ) {
   const { run, search } = await getRun(db, actor, runId);
   const rows = await db
@@ -213,13 +249,22 @@ export async function exportRunWorkbook(
   const relevant = unique.filter((r) => r.result.status === "RELEVANT").map(toExport);
   const irrelevant = unique.filter((r) => r.result.status === "IRRELEVANT").map(toExport);
   const criteria = run.criteriaSnapshot as CompanySearchCriteria;
+  // Revealed people with an email, minus the do-not-contact list; by default only emails Apollo rates as good.
+  const exportedContacts: ExportContact[] = (await listRunContacts(db, actor, run.id))
+    .filter((c) => c.revealed && c.email)
+    .filter((c) => options.allEmailStatuses || GOOD_EMAIL_STATUSES.has((c.emailStatus ?? "").toLowerCase()));
   const buffer = await buildCompanyWorkbook({
     searchName: search.name,
     criteria,
     run,
     relevant,
     irrelevant: options.includeIrrelevant ? irrelevant : undefined,
+    contacts: exportedContacts.length > 0 ? exportedContacts : undefined,
   });
+  await touchContacts(
+    db,
+    exportedContacts.map((c) => c.contactId),
+  );
   await db.insert(companyExports).values({
     runId: run.id,
     userId: actor.id,

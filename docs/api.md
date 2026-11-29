@@ -135,7 +135,9 @@ by index and skipped; the rest are imported.
 ### Company Leads
 
 Searches, runs, results and the Excel export under `/api/company-searches/**` and `/api/company-search-runs/**`
-(OPERATOR+, owner-scoped). The full table is in [company-leads.md](company-leads.md#api).
+(OPERATOR+, owner-scoped). The full table is in [company-leads.md](company-leads.md#api). Contacts (find, reveal,
+delete) under `/api/company-search-runs/:id/contacts/**` and the do-not-contact list under
+`/api/contact-suppressions/**`: [company-leads.md](company-leads.md#contacts-api).
 
 ## Rate limits
 

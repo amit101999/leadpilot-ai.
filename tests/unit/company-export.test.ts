@@ -164,4 +164,48 @@ describe("company Excel export", () => {
     );
     expect(book.getWorksheet("Companies")!.getCell("A2").value).toBe("'@SUM(A1)");
   });
+
+  it("adds a Contacts sheet with source and retrieval date, and escapes formula-like values", async () => {
+    const contact = {
+      contactId: "k1",
+      companyId: "c1",
+      companyName: "Zoho Partner Ltd",
+      companyDomain: "zp.example",
+      firstName: "Asha",
+      lastName: '=HYPERLINK("x")',
+      revealed: true,
+      title: "CEO",
+      seniority: "c_suite",
+      hasEmail: true,
+      email: "asha@zp.example",
+      emailStatus: "verified",
+      linkedinUrl: "http://www.linkedin.com/in/asha",
+      city: "Pune",
+      country: "India",
+      revealedAt: new Date("2026-11-29T10:00:00Z"),
+      rank: 1,
+    };
+    const book = await read(
+      await buildCompanyWorkbook({
+        searchName: "S",
+        criteria,
+        run,
+        relevant: [company()],
+        contacts: [contact],
+      }),
+    );
+    const sheet = book.getWorksheet("Contacts")!;
+    const header = (sheet.getRow(1).values as unknown[]).slice(1);
+    expect(header).toContain("Email");
+    const row = new Map(header.map((h, i) => [h, sheet.getRow(2).getCell(i + 1).value]));
+    expect(row.get("Email")).toBe("asha@zp.example");
+    expect(row.get("Source")).toBe("Apollo.io");
+    expect(row.get("Retrieved On")).toBe("2026-11-29");
+    expect(String(row.get("Last Name")).startsWith("=")).toBe(false);
+
+    const none = await read(
+      await buildCompanyWorkbook({ searchName: "S", criteria, run, relevant: [company()] }),
+    );
+    expect(none.getWorksheet("Contacts")).toBeUndefined();
+  });
 });

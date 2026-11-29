@@ -37,6 +37,16 @@ test("creates a company search, runs it to its target and downloads the Excel fi
   await page.getByRole("link", { name: "Download Excel" }).click();
   expect((await download).suggestedFilename()).toMatch(/^companies-e2e-zoho-partners-.*\.xlsx$/);
 
+  // Contacts: find (free), then reveal one person's work email (1 credit).
+  await page.getByRole("button", { name: "Find contacts (free)" }).click();
+  const contacts = page.getByRole("table", { name: "Contacts at the relevant companies" });
+  await expect(contacts.getByRole("row").nth(1)).toContainText("Chief Executive Officer", {
+    timeout: 20_000,
+  });
+  await contacts.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Reveal 1 selected (1 credit)" }).click();
+  await expect(contacts.getByRole("link", { name: /^asha\.rao@/ })).toBeVisible({ timeout: 20_000 });
+
   // The list shows the run's result against its target.
   await page.goto("/companies");
   await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText("5 / 5");

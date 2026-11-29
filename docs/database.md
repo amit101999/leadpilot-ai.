@@ -42,6 +42,17 @@ handled as decimal strings in code (`src/lib/money/decimal.ts`), never as floati
 is stored as whole micro-USD in a `bigint` (enum `ai_call_status` for the call outcome) and summed as text, so it
 never passes through a float either.
 
+### Contacts (migration `0010_company_contacts`)
+
+| Table                  | Holds                                                                                                                                                                     | Key constraints                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `company_contacts`     | One row per Apollo person: name (masked until revealed), title, seniority, work email + status, LinkedIn, location, raw search/reveal JSON, `revealed_at`, `last_used_at` | Unique `apollo_person_id`; FK company (cascade); indexes on company, email, last_used_at |
+| `company_run_contacts` | Which people a run found, with rank                                                                                                                                       | Unique `(run_id, contact_id)`; cascades from run, contact and company                    |
+| `contact_suppressions` | Per-owner do-not-contact entries (`EMAIL` or `DOMAIN`)                                                                                                                    | Unique `(owner_user_id, value)`                                                          |
+
+`company_search_runs` gained `contacts_status` (enum `contact_job_status`), `contacts_found`, `contacts_revealed`,
+`contact_credits`, `contacts_error`, `contacts_updated_at`. The migration only adds tables and columns.
+
 ## Migrations
 
 | File                                    | Contents                                                                                                                                                                                                                                                                                                                                 |
@@ -83,4 +94,6 @@ profile and optional recipient; never resets an existing password). On Render, `
 - Jobs, runs, qualifications, notifications, audit logs and `ai_calls` (small rows, one to three per scored job) are
   kept indefinitely. No retention policy is implemented;
   the operator decides when to archive or delete.
+- `company_contacts` (Apollo people): rows not used by a find, reveal or export for 12 months are deleted at
+  start-up and before each find job (`purgeStaleContacts`). Deleting a contact cascades to `company_run_contacts`.
 - Backups and restore: [deployment.md](deployment.md#backups).

@@ -4,7 +4,7 @@ Curated record of what has been built, decided and verified. Maintained by the
 `project-tracker` subagent (`.claude/agents/project-tracker.md`). The raw,
 automatic history is in `activity-log.md` (local, gitignored).
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## Phase status
 
@@ -36,7 +36,8 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Hunting checklist rules  | Competition and hire-rate hard rules, priority-country score bonus            | 🟡 `44d1079` on `feat/hunting-rules` (2026-11-21), not pushed or merged; e2e not run                         |
 | Cleanup Phase A          | Remove n8n, self-hosting, Upwork API stub, PC sync, WhatsApp; fakes test-only | 🟡 `bf21b44`..`6c96f4c` on `chore/cleanup-and-review` (2026-11-21, from hunting-rules), not pushed or merged |
 | Cleanup Phase B          | Area-by-area review fixes (areas 1-8)                                         | 🟡 `13da365`..`2d499af` on `chore/cleanup-and-review` (2026-11-21), not pushed or merged; all checks pass    |
-| Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | 🟡 Uncommitted on `main` checkout (2026-11-28); unit and integration pass; not deployed                      |
+| Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | ✅ On `main` (`e1c1425`, merge `2f01700`, 2026-11-29); deploy not confirmed                                  |
+| Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | 🟡 Uncommitted working tree on `main` checkout (2026-11-29); all checks pass; not committed or deployed      |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1593,7 +1594,7 @@ Commits after `f452ac5`, one per review area, in commit order. Reasons are taken
 - The Upwork connector is on a different Claude account (the cloud routine's); this development session is
   intentionally not connected to it.
 
-## Upwork search filters follow soft rules (2026-11-28, uncommitted, not deployed)
+## Upwork search filters follow soft rules (2026-11-28; committed `e1c1425`, merged to `main` as `2f01700` on 2026-11-29)
 
 Gap note: this file was not updated between 2026-11-21 and 2026-11-28. Soft rules themselves came in
 `5987d3a` (2026-11-26, "feat(leads): soft rules, Potential score and Hot/Warm/Cold tiers"), and the Company
@@ -1629,10 +1630,53 @@ agent, which passed them to Upwork's `find_jobs` search, so those jobs were drop
 
 ### Open items
 
-- Commit the change.
-- Not deployed to Render; the live sync keeps filtering at Upwork until it is deployed.
+- Committed (`e1c1425`) and merged to `main` (`2f01700`) on 2026-11-29.
+- Deploy to Render not confirmed in the repository (needs developer confirmation); the live sync keeps filtering at Upwork until it is deployed.
 - Expected effect after deploy (not yet observed): more jobs reach screening, Upwork detail calls and OpenAI
   scoring, so connector and OpenAI usage per sync should rise. Check after the first live sync.
+
+## Company Leads: Contacts (2026-11-29, uncommitted, not deployed)
+
+Branch note: the request names `feat/company-contacts`. That branch exists but points at `2f01700` (same as
+`main`); the work is uncommitted in the main checkout, and `git branch --show-current` reported `main` at the
+time of this update. The Company Leads base module (`5e363e0`/`0e50f09`) and Apollo Usage (`a78e59e`/`aedf8a1`)
+are still not given their own sections here.
+
+### Implemented
+
+- Apollo client (`src/modules/apollo/client.ts:96`, `:107`, `src/modules/apollo/people.ts`, `types.ts`): people
+  search `POST /mixed_people/api_search` (free, obfuscated names) and reveal `POST /people/bulk_match` (up to 10
+  per call, 1 credit per person).
+- Per-search contacts criteria (`src/modules/company-search/criteria-schema.ts`): titles, seniorities, similar
+  titles, 1-5 people per company; Contacts section in `src/components/companies/search-editor.tsx`.
+- Migration `database/migrations/0010_company_contacts.sql`: tables `company_contacts`, `company_run_contacts`,
+  `contact_suppressions`; `company_search_runs` gains `contacts_status`, `contacts_found`, `contacts_revealed`,
+  `contact_credits`, `contacts_error`, `contacts_updated_at`.
+- `src/modules/company-search/contacts.ts`: find and reveal background jobs (one job per run), do-not-contact
+  list by email or domain, delete person, 12-month retention (`CONTACT_RETENTION_MONTHS`, `purgeStaleContacts`),
+  startup recovery (`recoverContactJobs`); both called at startup from `src/instrumentation-node.ts:40-42`.
+- API: `/api/company-search-runs/:id/contacts` (list), `.../contacts/find`, `.../contacts/reveal`,
+  `.../contacts/:contactId` (delete); `/api/contact-suppressions` and `/api/contact-suppressions/:id`.
+- UI: `src/components/companies/contacts-panel.tsx` on the run page, `/companies/do-not-contact`
+  (`suppressions-manager.tsx`).
+- Excel export (`src/modules/company-search/export-xlsx.ts`): "Contacts" sheet, verified/likely emails by
+  default, `?emails=all` for all, suppressed people excluded, Source and Retrieved On columns.
+- Tests: `tests/integration/company-contacts.test.ts` (9 tests), `tests/unit/apollo-people.test.ts`, updated
+  `tests/unit/company-export.test.ts`, `tests/e2e/companies.spec.ts`, `tests/live/apollo.test.ts`,
+  `tests/fakes/fake-apollo.ts`.
+- Docs: `docs/company-leads.md`, `docs/api.md`, `docs/database.md`, `docs/security.md`.
+
+### Verification (reported by the implementing session, 2026-11-29; not re-run by the tracker)
+
+- Lint, typecheck, Prettier check: pass. Build: pass.
+- Unit 289 passed; integration 135 passed (9 new contacts tests); e2e companies spec 3 passed.
+- Live Apollo test: people search plus 1 reveal passed (verified email returned, `credits_consumed` 1).
+
+### Open items
+
+- Commit, merge and deploy only when the developer asks; migration 0010 not yet applied in production.
+- Mobile phone numbers not built.
+- Sending email to contacts is out of scope by design.
 
 ## Environment notes
 

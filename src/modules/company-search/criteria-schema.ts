@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { APOLLO_SENIORITIES } from "@/modules/apollo/people";
+
+/** Decision-makers by default: the people who usually choose a vendor. */
+export const DEFAULT_SENIORITIES = ["owner", "founder", "c_suite", "director"] as const;
 
 /**
  * What a company search looks for. Everything is user data stored on the search (company_searches.criteria) and
@@ -48,6 +52,23 @@ export const companySearchCriteriaSchema = z
       naicsCodes: termList(50),
       sicCodes: termList(50),
     }),
+    /**
+     * Who to look for at each relevant company (Apollo people search, free). Revealing their work email costs
+     * 1 credit per person and is a separate, explicit step.
+     */
+    contacts: z
+      .object({
+        /** Job titles, e.g. "ceo", "founder", "it head". With similarTitles, close variants match too. */
+        titles: lowerList(50),
+        seniorities: z
+          .array(z.enum(APOLLO_SENIORITIES))
+          .max(APOLLO_SENIORITIES.length)
+          .default([...DEFAULT_SENIORITIES]),
+        similarTitles: z.boolean().default(true),
+        perCompany: z.number().int().min(1).max(5).default(2),
+      })
+      .strict()
+      .default({ titles: [], seniorities: [...DEFAULT_SENIORITIES], similarTitles: true, perCompany: 2 }),
     relevance: z
       .object({
         /** Terms checked with whole-word matching in name, descriptions, keywords and technologies. */

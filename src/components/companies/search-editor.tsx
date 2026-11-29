@@ -11,6 +11,39 @@ import { ApiError, apiFetch } from "@/lib/http/client";
 import { APOLLO_INDUSTRIES, unknownIndustries } from "@/modules/company-search/apollo-industries";
 import { EMPLOYEE_PRESETS, type SearchFormValue } from "./search-form-value";
 
+const SENIORITY_OPTIONS = [
+  { value: "owner", label: "Owner" },
+  { value: "founder", label: "Founder" },
+  { value: "c_suite", label: "C-suite (CEO, CTO...)" },
+  { value: "partner", label: "Partner" },
+  { value: "vp", label: "VP" },
+  { value: "head", label: "Head of" },
+  { value: "director", label: "Director" },
+  { value: "manager", label: "Manager" },
+  { value: "senior", label: "Senior" },
+] as const;
+
+const CONTACT_TITLE_SUGGESTIONS = [
+  "ceo",
+  "founder",
+  "co-founder",
+  "managing director",
+  "director",
+  "cto",
+  "cio",
+  "it head",
+  "it manager",
+  "operations manager",
+  "head of operations",
+  "sales director",
+  "head of sales",
+  "marketing manager",
+  "finance manager",
+  "cfo",
+  "procurement manager",
+  "general manager",
+] as const;
+
 interface PreviewResult {
   totalEntries: number;
   sample: { name: string | null; domain: string | null }[];
@@ -42,6 +75,12 @@ function toPayload(v: SearchFormValue) {
         minMatches: v.minMatches,
         exclude: v.exclude,
         ai: { enabled: v.aiEnabled, idealCompany: v.idealCompany },
+      },
+      contacts: {
+        titles: v.contactTitles,
+        seniorities: v.contactSeniorities,
+        similarTitles: v.contactSimilarTitles,
+        perCompany: v.contactsPerCompany,
       },
     },
   };
@@ -339,6 +378,78 @@ export function SearchEditor({ searchId, initial }: { searchId?: string; initial
               </Field>
             )}
           </div>
+        </div>
+      </Panel>
+
+      <Panel
+        id="contacts"
+        title="Contacts"
+        description="Who to look for at each relevant company. Finding people is free; revealing a work email costs 1 credit per person and is a separate step on the run page."
+      >
+        <div className="grid gap-4 px-4 py-4 md:grid-cols-2">
+          <Field
+            id="contactTitles"
+            label="Job titles (optional)"
+            hint="e.g. ceo, founder, it head, operations manager. Leave empty to use only the seniority levels."
+          >
+            <ChipInput
+              id="contactTitles"
+              value={value.contactTitles}
+              onChange={(v) => set("contactTitles", v)}
+              suggestions={CONTACT_TITLE_SUGGESTIONS}
+            />
+          </Field>
+          <Field
+            id="contactsPerCompany"
+            label="People per company"
+            hint="1-5. Each revealed person costs 1 credit."
+          >
+            <Input
+              id="contactsPerCompany"
+              type="number"
+              min={1}
+              max={5}
+              value={value.contactsPerCompany}
+              onChange={(e) =>
+                set("contactsPerCompany", Math.max(1, Math.min(5, Number(e.target.value) || 1)))
+              }
+            />
+          </Field>
+          <fieldset className="md:col-span-2">
+            <legend className="text-[13px] font-medium">Seniority</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SENIORITY_OPTIONS.map((o) => {
+                const on = value.contactSeniorities.includes(o.value);
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      set(
+                        "contactSeniorities",
+                        on
+                          ? value.contactSeniorities.filter((s) => s !== o.value)
+                          : [...value.contactSeniorities, o.value],
+                      )
+                    }
+                    className={`rounded-full border px-3 py-1 text-[13px] ${on ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted hover:text-ink"}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <label className="flex items-center gap-2 text-sm md:col-span-2">
+            <input
+              type="checkbox"
+              checked={value.contactSimilarTitles}
+              onChange={(e) => set("contactSimilarTitles", e.target.checked)}
+              className="size-4 accent-accent"
+            />
+            Include similar job titles (e.g. &quot;managing director&quot; for &quot;director&quot;)
+          </label>
         </div>
       </Panel>
 

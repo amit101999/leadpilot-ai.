@@ -3,6 +3,8 @@ import type {
   budgetType,
   companyResultStatus,
   companySearchRunStatus,
+  contactJobStatus,
+  suppressionKind,
   integrationState,
   jobProcessingStatus,
   notificationStatus,
@@ -33,3 +35,5 @@ export const RUN_STAGES: readonly RunStage[] = [
   "NOTIFICATION",
   "FINALIZATION",
 ];
+export type ContactJobStatus = (typeof contactJobStatus.enumValues)[number];
+export type SuppressionKind = (typeof suppressionKind.enumValues)[number];

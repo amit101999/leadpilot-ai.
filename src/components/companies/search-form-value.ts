@@ -29,6 +29,10 @@ export interface SearchFormValue {
   exclude: string[];
   aiEnabled: boolean;
   idealCompany: string;
+  contactTitles: string[];
+  contactSeniorities: string[];
+  contactSimilarTitles: boolean;
+  contactsPerCompany: number;
   defaultMaxResults: number;
 }
 
@@ -50,6 +54,10 @@ export const EMPTY_SEARCH: SearchFormValue = {
   exclude: [],
   aiEnabled: false,
   idealCompany: "",
+  contactTitles: [],
+  contactSeniorities: ["owner", "founder", "c_suite", "director"],
+  contactSimilarTitles: true,
+  contactsPerCompany: 2,
   defaultMaxResults: 50,
 };
 
@@ -79,6 +87,10 @@ export function toFormValue(search: {
     exclude: c.relevance.exclude,
     aiEnabled: c.relevance.ai?.enabled ?? false,
     idealCompany: c.relevance.ai?.idealCompany ?? "",
+    contactTitles: c.contacts?.titles ?? [],
+    contactSeniorities: c.contacts?.seniorities ?? ["owner", "founder", "c_suite", "director"],
+    contactSimilarTitles: c.contacts?.similarTitles ?? true,
+    contactsPerCompany: c.contacts?.perCompany ?? 2,
     defaultMaxResults: search.defaultMaxResults,
   };
 }

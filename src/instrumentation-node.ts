@@ -37,6 +37,9 @@ async function recoverCompanySearches(): Promise<void> {
       import("@/modules/company-search/executor"),
     ]);
     await recoverCompanySearchRuns(getDb());
+    const { purgeStaleContacts, recoverContactJobs } = await import("@/modules/company-search/contacts");
+    await recoverContactJobs(getDb());
+    await purgeStaleContacts(getDb());
   } catch (error) {
     const { logger } = await import("@/lib/logging/logger");
     logger.warn(

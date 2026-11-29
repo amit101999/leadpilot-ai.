@@ -79,6 +79,18 @@ export const companySearchRunStatus = pgEnum("company_search_run_status", [
 
 export const companyResultStatus = pgEnum("company_result_status", ["RELEVANT", "IRRELEVANT"]);
 
+/** Progress of a run's contact work: free people search ("finding"), then paid reveals ("revealing"). */
+export const contactJobStatus = pgEnum("contact_job_status", [
+  "IDLE",
+  "FINDING",
+  "FOUND",
+  "REVEALING",
+  "DONE",
+  "FAILED",
+]);
+
+export const suppressionKind = pgEnum("suppression_kind", ["EMAIL", "DOMAIN"]);
+
 export const aiCallStatus = pgEnum("ai_call_status", [
   "SUCCESS",
   "INVALID_OUTPUT",
@@ -810,6 +822,13 @@ export const companySearchRuns = pgTable(
     irrelevantCount: integer("irrelevant_count").notNull().default(0),
     searchCredits: integer("search_credits").notNull().default(0),
     enrichCredits: integer("enrich_credits").notNull().default(0),
+    /** Contacts: free people search, then paid reveals (credits counted separately from the company cap). */
+    contactsStatus: contactJobStatus("contacts_status").notNull().default("IDLE"),
+    contactsFound: integer("contacts_found").notNull().default(0),
+    contactsRevealed: integer("contacts_revealed").notNull().default(0),
+    contactCredits: integer("contact_credits").notNull().default(0),
+    contactsError: text("contacts_error"),
+    contactsUpdatedAt: timestamp("contacts_updated_at", { withTimezone: true }),
     /** Why the run ended: TARGET_REACHED, CREDIT_CAP, EXHAUSTED, STOPPED, RATE_LIMITED, ERROR. */
     stopReason: text("stop_reason"),
     pauseRequestedAt: timestamp("pause_requested_at", { withTimezone: true }),
@@ -948,4 +967,88 @@ export const apolloCalls = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("apollo_calls_created_idx").on(t.createdAt), index("apollo_calls_run_idx").on(t.runId)],
+);
+
+/**
+ * People at found companies, from Apollo (business contact data only: work email, title, LinkedIn; never personal
+ * emails or phones). Shared like `companies`, but only reachable through runs the viewer may see. Rows unused for
+ * 12 months are deleted (retention), and anyone on the owner's do-not-contact list is never shown or exported.
+ */
+export const companyContacts = pgTable(
+  "company_contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    apolloPersonId: text("apollo_person_id").notNull(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    lastNameObfuscated: text("last_name_obfuscated"),
+    title: text("title"),
+    seniority: text("seniority"),
+    departments: jsonb("departments")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    hasEmail: boolean("has_email").notNull().default(false),
+    hasDirectPhone: boolean("has_direct_phone").notNull().default(false),
+    email: text("email"),
+    emailStatus: text("email_status"),
+    linkedinUrl: text("linkedin_url"),
+    city: text("city"),
+    state: text("state"),
+    country: text("country"),
+    rawSearch: jsonb("raw_search"),
+    rawReveal: jsonb("raw_reveal"),
+    revealedAt: timestamp("revealed_at", { withTimezone: true }),
+    /** Last time a run found, revealed or exported this person; drives the 12-month retention. */
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("company_contacts_person_uq").on(t.apolloPersonId),
+    index("company_contacts_company_idx").on(t.companyId),
+    index("company_contacts_email_idx").on(t.email),
+    index("company_contacts_last_used_idx").on(t.lastUsedAt),
+  ],
+);
+
+/** Which people a run found for its relevant companies (a person appears once per run). */
+export const companyRunContacts = pgTable(
+  "company_run_contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => companySearchRuns.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => companyContacts.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    rank: integer("rank").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("company_run_contacts_uq").on(t.runId, t.contactId),
+    index("company_run_contacts_contact_idx").on(t.contactId),
+  ],
+);
+
+/** Per-owner do-not-contact list: an email address or a whole domain, never shown, revealed or exported. */
+export const contactSuppressions = pgTable(
+  "contact_suppressions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: suppressionKind("kind").notNull(),
+    value: text("value").notNull(),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("contact_suppressions_owner_value_uq").on(t.ownerUserId, t.value)],
 );

@@ -31,9 +31,14 @@ export default async function CompaniesPage() {
             your relevance rules, and export the results to Excel.
           </p>
         </div>
-        <Button asChild>
-          <Link href="/companies/new">New search</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" asChild>
+            <Link href="/companies/do-not-contact">Do-not-contact list</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/companies/new">New search</Link>
+          </Button>
+        </div>
       </header>
 
       {!apollo.configured && (
