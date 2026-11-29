@@ -12,7 +12,8 @@ import { GET as fetchState, POST as fetchJobs } from "@/app/api/profiles/[id]/fe
 import { POST as createProfile } from "@/app/api/profiles/route";
 import { resetEnvCache } from "@/lib/configuration/env";
 import { getDb } from "@/lib/database/client";
-import { fetchRequests, syncState } from "@/lib/database/schema";
+import { fetchRequests, syncState, users } from "@/lib/database/schema";
+import { envAdminEmail } from "@/modules/auth/env-admin";
 import { defaultProfileConfig } from "@/modules/profiles/config-schema";
 import { getProviders } from "@/modules/providers";
 import type { FakeRoutineTrigger } from "../fakes/fake-routine";
@@ -135,6 +136,24 @@ describe("Fetch jobs", () => {
     expect(res.status).toBe(409);
     expect(res.json.error.message).toBe("Fetching is not set up for your account");
     expect(routine().fired).toHaveLength(0);
+  });
+
+  it("accepts the ADMIN_USERNAME as the owner of the server-managed admin login", async () => {
+    // A username ending in "." is a valid ADMIN_USERNAME, but its env-admin address is not a valid e-mail.
+    const username = `admin-${randomUUID().slice(0, 6)}.`;
+    const admin = await createUser("ADMIN");
+    await getDb()
+      .update(users)
+      .set({ email: envAdminEmail(username) })
+      .where(eq(users.id, admin.id));
+    const adminProfile = await newProfile(admin);
+    process.env.UPWORK_FETCH_OWNER_EMAIL = username.toUpperCase();
+    resetEnvCache();
+
+    expect((await click(admin, adminProfile)).status).toBe(200);
+    const refused = await click(owner, inactive);
+    expect(refused.status).toBe(409);
+    expect(refused.json.error.message).toBe("Fetching is not set up for your account");
   });
 
   it("lists a requested inactive profile for the agent as a manual, longer fetch", async () => {

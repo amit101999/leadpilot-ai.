@@ -77,9 +77,12 @@ const envSchema = z.object({
       .optional(),
   ),
   CLAUDE_ROUTINE_FIRE_TOKEN: optionalString,
+  /** The owner's e-mail address, or the ADMIN_USERNAME when the owner is that server-managed admin login. */
   UPWORK_FETCH_OWNER_EMAIL: optionalString.pipe(
     z
-      .email()
+      .union([z.email(), z.string().regex(/^[A-Za-z0-9._-]{3,64}$/)], {
+        error: "must be an e-mail address or the ADMIN_USERNAME",
+      })
       .transform((v) => v.toLowerCase())
       .optional(),
   ),

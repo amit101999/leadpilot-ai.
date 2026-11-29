@@ -68,7 +68,9 @@ The page polls `GET /api/profiles/:id/fetch` every 4 seconds while a request is 
 1. On claude.ai, open the sync routine and add an **API trigger**. Copy its URL and token (the token is shown
    once; "Regenerate" replaces it).
 2. On Render, set `CLAUDE_ROUTINE_FIRE_URL`, `CLAUDE_ROUTINE_FIRE_TOKEN` and `UPWORK_FETCH_OWNER_EMAIL` (the
-   e-mail of the LeadPilot user whose import token the routine uses). Without all three the button shows
+   e-mail of the LeadPilot user whose import token the routine uses; when that user is the server-managed admin
+   login, set the `ADMIN_USERNAME` instead, since its stored `…@env-admin.invalid` address may not be a valid
+   e-mail, e.g. for a username ending in "."). Without all three the button shows
    "Fetching is not set up" and nothing is called.
 3. The routine's saved prompt must tell it to read the payload; the `upwork-sync` skill does that (step 1).
 4. Click **Fetch jobs** once and check the run on claude.ai uses the Upwork connector.

@@ -70,6 +70,13 @@ describe("Fetch jobs settings", () => {
     expect(load(ALL).UPWORK_FETCH_OWNER_EMAIL).toBe("owner@example.com");
   });
 
+  it("accepts the ADMIN_USERNAME as the owner, including one ending in a dot", () => {
+    expect(load({ ...ALL, UPWORK_FETCH_OWNER_EMAIL: "Amit." }).UPWORK_FETCH_OWNER_EMAIL).toBe("amit.");
+    expect(() => load({ ...ALL, UPWORK_FETCH_OWNER_EMAIL: "not an owner" })).toThrow(
+      /UPWORK_FETCH_OWNER_EMAIL/,
+    );
+  });
+
   it("refuses a partial setup, naming the missing settings", () => {
     expect(() => load({ CLAUDE_ROUTINE_FIRE_TOKEN: "token" })).toThrow(/CLAUDE_ROUTINE_FIRE_URL/);
   });
