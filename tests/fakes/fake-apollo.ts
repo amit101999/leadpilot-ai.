@@ -7,6 +7,8 @@ import type {
   CompanyDataProvider,
 } from "@/modules/apollo/types";
 
+type FakeEndpoint = "search" | "enrich" | "people" | "reveal";
+
 /** A company the fake knows about: what search returns, plus what enrichment adds. */
 export interface FakeCompany {
   id: string;
@@ -52,11 +54,11 @@ export class FakeApollo implements CompanyDataProvider {
   readonly isMock = true;
   readonly calls: { endpoint: string; page?: number; domains?: string[]; params?: ApolloSearchParams }[] = [];
   credits = 0;
-  private failures: { endpoint: "search" | "enrich"; error: ApolloError }[] = [];
+  private failures: { endpoint: FakeEndpoint; error: ApolloError }[] = [];
 
   constructor(private readonly companies: FakeCompany[] = fakeCompanies(30)) {}
 
-  failNext(endpoint: "search" | "enrich", error: ApolloError, times = 1): void {
+  failNext(endpoint: FakeEndpoint, error: ApolloError, times = 1): void {
     for (let i = 0; i < times; i++) this.failures.push({ endpoint, error });
   }
 
@@ -86,6 +88,98 @@ export class FakeApollo implements CompanyDataProvider {
     return Object.fromEntries(
       endpoints.map((e) => [e, { minute: window(200), hour: window(6000), day: window(50000) }]),
     );
+  }
+
+  /** Three people per known company: a CEO and a director with emails, a manager without one. */
+  private peopleOf(domain: string) {
+    const slug = domain.split(".")[0]!;
+    return [
+      {
+        id: `${slug}-p1`,
+        first: "Asha",
+        last: "Rao",
+        title: "Chief Executive Officer",
+        seniority: "c_suite",
+        hasEmail: true,
+        status: "verified",
+      },
+      {
+        id: `${slug}-p2`,
+        first: "Vikram",
+        last: "Shah",
+        title: "Director of Operations",
+        seniority: "director",
+        hasEmail: true,
+        status: "likely to engage",
+      },
+      {
+        id: `${slug}-p3`,
+        first: "Meera",
+        last: "Iyer",
+        title: "Sales Manager",
+        seniority: "manager",
+        hasEmail: false,
+        status: "unavailable",
+      },
+    ].map((p) => ({ ...p, domain }));
+  }
+
+  async searchPeople(params: Record<string, string | number | boolean | string[]>, perPage: number) {
+    this.calls.push({ endpoint: "people-search", params: params as ApolloSearchParams });
+    this.throwIfScripted("people");
+    const domains = (params.q_organization_domains_list as string[] | undefined) ?? [];
+    const seniorities = (params.person_seniorities as string[] | undefined) ?? [];
+    const titles = ((params.person_titles as string[] | undefined) ?? []).map((t) => t.toLowerCase());
+    const matching = domains
+      .flatMap((d) => (this.companies.some((c) => c.domain === d) ? this.peopleOf(d) : []))
+      .filter((p) => seniorities.length === 0 || seniorities.includes(p.seniority))
+      .filter((p) => titles.length === 0 || titles.some((t) => p.title.toLowerCase().includes(t)));
+    return {
+      result: {
+        people: matching.slice(0, perPage).map((p) => ({
+          apolloPersonId: p.id,
+          firstName: p.first,
+          lastNameObfuscated: `${p.last[0]}***${p.last.at(-1)}`,
+          title: p.title,
+          hasEmail: p.hasEmail,
+          hasDirectPhone: false,
+          raw: { id: p.id },
+        })),
+        totalEntries: matching.length,
+      },
+      meta: this.meta("/mixed_people/api_search"),
+    };
+  }
+
+  /** Charges 1 credit per matched person, like Apollo, and reports it as credits_consumed. */
+  async revealPeople(personIds: string[]) {
+    this.calls.push({ endpoint: "people-reveal", domains: personIds });
+    this.throwIfScripted("reveal");
+    const all = this.companies.flatMap((c) => this.peopleOf(c.domain));
+    const found = all.filter((p) => personIds.includes(p.id));
+    this.credits += found.length;
+    return {
+      result: {
+        people: found.map((p) => ({
+          apolloPersonId: p.id,
+          firstName: p.first,
+          lastName: p.last,
+          title: p.title,
+          seniority: p.seniority,
+          departments: [],
+          email: p.hasEmail ? `${p.first}.${p.last}@${p.domain}`.toLowerCase() : null,
+          emailStatus: p.status,
+          linkedinUrl: `http://www.linkedin.com/in/${p.id}`,
+          city: "Pune",
+          state: null,
+          country: "India",
+          organizationId: null,
+          raw: { id: p.id },
+        })),
+        creditsConsumed: found.length,
+      },
+      meta: this.meta("/people/bulk_match"),
+    };
   }
 
   /** Simulates a key whose scope lacks the usage endpoints. */
@@ -161,7 +255,7 @@ export class FakeApollo implements CompanyDataProvider {
     return { result, meta: this.meta("/organizations/bulk_enrich") };
   }
 
-  private throwIfScripted(endpoint: "search" | "enrich"): void {
+  private throwIfScripted(endpoint: FakeEndpoint): void {
     const index = this.failures.findIndex((f) => f.endpoint === endpoint);
     if (index >= 0) {
       const [failure] = this.failures.splice(index, 1);

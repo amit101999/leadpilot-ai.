@@ -10,7 +10,7 @@ import { companySearchCriteriaSchema } from "@/modules/company-search/criteria-s
  *   LIVE_TESTS=1 npx vitest run --project live tests/live/apollo.test.ts
  *
  * "connection" is free. "search and enrich" spends about 2 credits: one search page (per_page 1) and the
- * enrichment of one company.
+ * enrichment of one company. "contacts" spends 1 credit (one revealed person; the people search is free).
  */
 const live = process.env.LIVE_TESTS === "1" && Boolean(process.env.APOLLO_API_KEY);
 const apollo = new ApolloClient({ apiKey: process.env.APOLLO_API_KEY, timeoutMs: 30_000 });
@@ -59,5 +59,34 @@ describe.skipIf(!live)("Apollo (live)", () => {
       ),
     );
     expect(e.name).toBeTruthy();
+  });
+
+  it("contacts: free people search at one company, then reveal one person (1 credit)", async () => {
+    const search = await apollo.searchPeople(
+      {
+        q_organization_domains_list: ["zoho.com"],
+        person_seniorities: ["founder", "c_suite", "director"],
+      },
+      3,
+    );
+    expect(search.meta.httpStatus).toBe(200);
+    expect(search.result.people.length).toBeGreaterThan(0);
+    const candidate = search.result.people.find((p) => p.hasEmail) ?? search.result.people[0]!;
+    expect(candidate.apolloPersonId).toBeTruthy();
+    expect(candidate.lastNameObfuscated ?? "").not.toBe("");
+
+    const reveal = await apollo.revealPeople([candidate.apolloPersonId]);
+    expect(reveal.result.people).toHaveLength(1);
+    const person = reveal.result.people[0]!;
+    console.warn("Revealed fields present:", {
+      lastName: Boolean(person.lastName),
+      email: Boolean(person.email),
+      emailStatus: person.emailStatus,
+      linkedin: Boolean(person.linkedinUrl),
+      title: person.title,
+      creditsConsumed: reveal.result.creditsConsumed,
+    });
+    expect(person.apolloPersonId).toBe(candidate.apolloPersonId);
+    expect(reveal.result.creditsConsumed).toBeLessThanOrEqual(1);
   });
 });

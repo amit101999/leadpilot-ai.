@@ -143,9 +143,58 @@ Sidebar → **Apollo Usage** (OPERATOR and ADMIN), like AI Usage but for Apollo:
   failed and rate-limited calls, credits per day, by endpoint, by search, and the 25 latest calls with errors.
   Non-admins see only their own searches; admins also see the filter tests.
 
+## Contacts (people to email)
+
+Each search has a **Contacts** section that sets who to look for at every relevant company: job titles
+(optional, e.g. "ceo", "it head"), seniority levels (default owner, founder, C-suite, director), whether similar
+titles count, and how many people per company (1-5, default 2). Code: `src/modules/company-search/contacts.ts`,
+`src/modules/apollo/people.ts`, UI `src/components/companies/contacts-panel.tsx`.
+
+Two separate steps on the run page, so credits are never spent by accident:
+
+| Step                                        | Apollo endpoint                                                                        | Cost                                                          | What you get                                                                    |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Find contacts (free)**                    | `POST /mixed_people/api_search`, one call per relevant company, filtered by its domain | 0 credits                                                     | First name, masked last name, title, whether Apollo has an email                |
+| **Reveal** (selected, or all with an email) | `POST /people/bulk_match`, batches of 10                                               | 1 credit per person (Apollo's `credits_consumed` is recorded) | Full name, **work email** and its status, LinkedIn URL, seniority, city/country |
+
+- The reveal button shows the cost before you click; the server never reveals more people than `maxCredits`.
+- Contact credits are counted on the run (`contact_credits`) and in the Apollo call ledger (Apollo Usage page),
+  separate from the run's company credit cap.
+- Personal emails and phone numbers are **not** requested (`reveal_personal_emails` / `reveal_phone_number` are
+  false). Mobile numbers need Apollo's asynchronous webhook flow and extra credits per number; not built.
+- One find or reveal job per run at a time. A job interrupted by a restart is marked failed at start-up; start it
+  again, nothing already found or revealed is lost.
+- **Excel:** revealed people appear on a **Contacts** sheet (company, website, name, title, seniority, email,
+  email status, LinkedIn, city, country, `Source: Apollo.io`, `Retrieved On`). By default only emails Apollo rates
+  `verified` or `likely` are exported; `export.xlsx?emails=all` includes the rest.
+
+### Personal-data safeguards
+
+- **Do-not-contact list** (`/companies/do-not-contact`, per user): an e-mail address or a whole domain. Listed
+  people are never looked up (domains), shown, revealed or exported. From a run, "Do not contact" adds a revealed
+  person's address.
+- **Delete** on a person removes them from every run (for removal requests).
+- **Retention:** people not found, revealed or exported for 12 months are deleted (at start-up and before each
+  find job).
+- Access: OPERATOR and above, only through runs the user can see (owner, or admin).
+- LeadPilot does not send email. Export the list and use your own mail tool, with an unsubscribe option and the
+  rules of the recipients' countries (for example GDPR in the EU, CAN-SPAM in the US).
+
+### Contacts API
+
+| Method     | Path                                               | Body / notes                                            |
+| ---------- | -------------------------------------------------- | ------------------------------------------------------- |
+| GET        | `/api/company-search-runs/:id/contacts`            | Job status, counters, people (suppressed ones left out) |
+| POST       | `/api/company-search-runs/:id/contacts/find`       | Starts the free search (finished runs only)             |
+| POST       | `/api/company-search-runs/:id/contacts/reveal`     | `{ contactIds?: uuid[], maxCredits: 1-500 }`            |
+| DELETE     | `/api/company-search-runs/:id/contacts/:contactId` | Deletes the person everywhere                           |
+| GET / POST | `/api/contact-suppressions`                        | List / add `{ value, reason? }`                         |
+| DELETE     | `/api/contact-suppressions/:id`                    | Remove an entry                                         |
+
 ## Not yet implemented
 
-- **Contacts** (decision-makers, emails): a later phase, as a separate action so it never spends credits by accident.
+- Mobile/direct phone numbers for contacts (needs Apollo's webhook flow; check the plan's phone credits first).
+- Sending email from LeadPilot (by design: export only).
 - Technologies are filled only when Apollo has them for a company (none came back for the company checked live).
 
 ## Verified against the live API (2026-11-28)

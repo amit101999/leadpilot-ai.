@@ -6,6 +6,7 @@ import {
   parseSearchPage,
   retryAfterSeconds,
 } from "./parse";
+import { parsePeopleReveal, parsePeopleSearch } from "./people";
 import {
   APOLLO_ENRICH_BATCH,
   APOLLO_SEARCH_MAX_PER_PAGE,
@@ -88,6 +89,27 @@ export class ApolloClient implements CompanyDataProvider {
   async getRateLimits(endpoints: string[]) {
     const { body } = await this.request("POST", "/usage_stats/api_usage_stats", { endpoints });
     return parseRateLimits(body);
+  }
+
+  /** Free. Plain JSON filter names (person_titles, person_seniorities, q_organization_domains_list, ...). */
+  async searchPeople(params: Record<string, string | number | boolean | string[]>, perPage: number) {
+    const { body, meta } = await this.request("POST", "/mixed_people/api_search", {
+      ...params,
+      page: 1,
+      per_page: Math.min(Math.max(1, Math.floor(perPage)), 100),
+    });
+    return { result: parsePeopleSearch(body), meta };
+  }
+
+  /** 1 credit per matched person (Apollo reports the exact charge). Never asks for personal emails or phones. */
+  async revealPeople(personIds: string[]) {
+    const ids = [...new Set(personIds)].slice(0, 10);
+    const { body, meta } = await this.request("POST", "/people/bulk_match", {
+      details: ids.map((id) => ({ id })),
+      reveal_personal_emails: false,
+      reveal_phone_number: false,
+    });
+    return { result: parsePeopleReveal(body), meta };
   }
 
   async bulkEnrich(domains: string[]) {

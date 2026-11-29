@@ -1,3 +1,5 @@
+import type { ApolloPersonCandidate, ApolloRevealedPerson } from "./people";
+
 /**
  * Apollo.io data as LeadPilot uses it. Field names follow Apollo's documented responses
  * (https://docs.apollo.io/reference/organization-search, .../bulk-organization-enrichment); every field is
@@ -117,6 +119,16 @@ export interface CompanyDataProvider {
   getCreditUsage(): Promise<ApolloCreditUsage>;
   /** Free. `endpoints` are paths such as "api/v1/mixed_companies/search". */
   getRateLimits(endpoints: string[]): Promise<ApolloRateLimits>;
+  /** Free people search at one company. Returns masked names, titles and email/phone availability only. */
+  searchPeople(
+    params: Record<string, string | number | boolean | string[]>,
+    perPage: number,
+  ): Promise<{ result: { people: ApolloPersonCandidate[]; totalEntries: number }; meta: ApolloCallMeta }>;
+  /** Reveals up to 10 people by Apollo id: full name, work email, LinkedIn. 1 credit per matched person. */
+  revealPeople(personIds: string[]): Promise<{
+    result: { people: ApolloRevealedPerson[]; creditsConsumed: number | null };
+    meta: ApolloCallMeta;
+  }>;
 }
 
 /** The Apollo endpoints LeadPilot calls, as the usage endpoints name them. */

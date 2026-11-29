@@ -71,6 +71,13 @@
       "when": 1795873387978,
       "tag": "0009_company_search",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795927409544,
+      "tag": "0010_company_contacts",
+      "breakpoints": true
     }
   ]
 }

@@ -7,8 +7,11 @@ import { exportRunWorkbook } from "@/modules/company-search/export-xlsx";
 export const GET = userRoute("OPERATOR", async ({ req, db, actor, params }) => {
   await enforceRateLimit(db, RATE_LIMITS.export, `user:${actor.id}`);
   const includeIrrelevant = req.nextUrl.searchParams.get("irrelevant") === "1";
+  // ?emails=all also exports unverified emails (default: verified and likely only).
+  const allEmailStatuses = req.nextUrl.searchParams.get("emails") === "all";
   const { buffer, rows, filename } = await exportRunWorkbook(db, actor, uuidParam.parse(params.id), {
     includeIrrelevant,
+    allEmailStatuses,
   });
   return new Response(new Uint8Array(buffer), {
     headers: {

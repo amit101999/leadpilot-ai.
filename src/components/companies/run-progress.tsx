@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { MetricStrip } from "@/components/dashboard/metric-strip";
+import { ContactsPanel } from "./contacts-panel";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -166,6 +167,10 @@ export function RunProgress({ initial, zeroHints }: { initial: RunView; zeroHint
       />
 
       <ResultsTable runId={run.id} refreshKey={`${run.relevantCount}-${run.irrelevantCount}`} />
+
+      {run.relevantCount > 0 && (
+        <ContactsPanel runId={run.id} runFinished={run.status === "COMPLETED" || run.status === "STOPPED"} />
+      )}
     </div>
   );
 }

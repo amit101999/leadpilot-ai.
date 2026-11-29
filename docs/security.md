@@ -91,6 +91,15 @@ What protects LeadPilot today, where it lives in the code, and the risks that re
 - Logins, profile changes, runs, retries, recipient changes, and integration tests are written
   to `audit_logs` with actor, request id and before/after state. Only ADMINs can read it.
 
+### Contact data (Company Leads)
+
+- Business contact data only (work email, title, LinkedIn); personal emails and phones are never requested.
+- Revealing costs credits and needs an explicit request with a `maxCredits` ceiling; one job per run at a time.
+- Per-user do-not-contact list (email or domain) is applied when finding, listing, revealing and exporting.
+- Delete-on-request and 12-month retention for people; every find, reveal and delete is audit-logged.
+- LinkedIn links are shown only if `isSafeLinkHref` accepts them; Excel cells are escaped against formula injection.
+- The app does not send email; lawful use of exported contacts (consent/opt-out rules) is the operator's job.
+
 ## Known risks and limitations
 
 | Risk                                                                                                                                                                    | Impact                                                                                                                                               | Mitigation / next step                                                                                                                                                                                                                                                                                 |
