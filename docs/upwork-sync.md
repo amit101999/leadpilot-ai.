@@ -11,7 +11,8 @@ ranking → alerts). Claude only fetches; LeadPilot decides what is relevant.
 ```
 Claude cloud routine (hourly) ─► /upwork-sync --scheduled   (or /upwork-sync by hand in Claude Code)
   1. node scripts/leadpilot-import.mjs context      GET  /api/import/context      → due profiles, keywords, filters
-  2. Upwork MCP find_jobs search (per keyword, newest first, fixed price, budget ≥ min, verified payment)
+  2. Upwork MCP find_jobs search (per keyword, newest first, job type; budget ≥ min and verified payment only
+     when soft rules are off, see "Search filters" below)
      + find_jobs smart_search most_recent since the last sync      → .upwork-sync/<profile>/jobs.json
   3. node scripts/leadpilot-import.mjs screen        POST /api/import/jobs/screen → detailsWanted (stores nothing)
   4. Upwork MCP find_jobs get for detailsWanted (≤ 15)            → .upwork-sync/<profile>/details/<id>.json
@@ -23,6 +24,21 @@ LeadPilot run (source "upwork-import"): discovery reads the staged jobs → exis
 Code: agent instructions `.claude/skills/upwork-sync/SKILL.md`; bridge script `scripts/leadpilot-import.mjs`;
 server side `src/modules/imports/`, `src/modules/job-sources/import-provider.ts`,
 `src/modules/job-sources/upwork-import/normalize.ts`.
+
+## Search filters
+
+The context's `filters` are passed straight to Upwork's search, so a job they exclude never reaches LeadPilot
+and appears nowhere in Search History. `searchFilters` (`src/modules/imports/service.ts`) builds them:
+
+| Filter                                  | Soft rules on (default) | Soft rules off        |
+| --------------------------------------- | ----------------------- | --------------------- |
+| Job type (fixed / hourly)               | sent                    | sent                  |
+| Budget minimum (`fixedMin`/`hourlyMin`) | not sent (`null`)       | sent                  |
+| Verified payment only                   | not sent (`false`)      | the profile's setting |
+
+With soft rules on, a low budget or an unverified client only lowers the Potential score, so those jobs must
+arrive to be scored (changed 2026-11-28; before that the search dropped them although the rules were soft).
+More jobs therefore reach screening, details and AI scoring.
 
 ## Which jobs a run processes
 

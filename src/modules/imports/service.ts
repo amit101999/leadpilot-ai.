@@ -258,6 +258,22 @@ function rejectedAtScreening(job: NormalizedJob, config: ProfileConfig): boolean
   return results.some((r) => r.effect === "REJECT" && r.outcome === "FAIL" && SCREENABLE_RULES.has(r.rule));
 }
 
+/**
+ * The filters the agent passes to Upwork's search. With soft rules on, the budget minimum and payment
+ * verification only lower the Potential score, so they are left out: as search filters they would drop
+ * those jobs at Upwork before LeadPilot could score them.
+ */
+export function searchFilters(config: ProfileConfig) {
+  const soft = config.leads.softRules;
+  return {
+    jobType: config.budget.jobType,
+    fixedMin: soft ? null : config.budget.fixedMin,
+    hourlyMin: soft ? null : config.budget.hourlyMin,
+    verifiedPaymentOnly: soft ? false : config.client.paymentVerificationRequired,
+    category: config.skills.category,
+  };
+}
+
 /** Profiles the agent should consider, with their search settings and whether each is due now. */
 export async function getImportContext(db: Database, actor: Actor, options: { scheduled: boolean }) {
   requireRole(actor, "OPERATOR");
@@ -310,13 +326,7 @@ export async function getImportContext(db: Database, actor: Actor, options: { sc
         window: scanWindow(windowEnd, schedule.everyHours, now),
         everyHours: schedule.everyHours,
         keywords: config.search.keywords,
-        filters: {
-          jobType: config.budget.jobType,
-          fixedMin: config.budget.fixedMin,
-          hourlyMin: config.budget.hourlyMin,
-          verifiedPaymentOnly: config.client.paymentVerificationRequired,
-          category: config.skills.category,
-        },
+        filters: searchFilters(config),
       };
     });
   return { scheduled: options.scheduled, scheduledAllowed, limits: SYNC_LIMITS, profiles };

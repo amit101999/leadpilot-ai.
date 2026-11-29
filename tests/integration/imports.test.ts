@@ -322,6 +322,29 @@ describe("import flow", () => {
     expect((await commit(token.bearer, second, [upworkJob()])).json.data.status).toBe("STARTED");
   });
 
+  it("leaves budget and payment verification out of the Upwork search when soft rules are on", async () => {
+    const filtersFor = async (softRules: boolean) => {
+      const user = await createUser("OPERATOR");
+      await newProfile(user, (c) => {
+        c.leads.softRules = softRules;
+        c.budget.fixedMin = "500.00";
+        c.client.paymentVerificationRequired = true;
+      });
+      const token = await newToken(user);
+      const res = await call(importContext, { headers: token.bearer, path: "/api/import/context" });
+      return res.json.data.profiles[0].filters;
+    };
+    // Soft: those jobs must reach LeadPilot so the Potential score can judge them.
+    expect(await filtersFor(true)).toMatchObject({
+      jobType: "FIXED",
+      fixedMin: null,
+      hourlyMin: null,
+      verifiedPaymentOnly: false,
+    });
+    // Strict: Upwork may drop them up front, as the rules would reject them anyway.
+    expect(await filtersFor(false)).toMatchObject({ fixedMin: "500.00", verifiedPaymentOnly: true });
+  });
+
   it("scopes an admin's import token to the admin's own profiles", async () => {
     const admin = await createUser("ADMIN");
     const operator = await createUser("OPERATOR");

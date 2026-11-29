@@ -4,7 +4,7 @@ Curated record of what has been built, decided and verified. Maintained by the
 `project-tracker` subagent (`.claude/agents/project-tracker.md`). The raw,
 automatic history is in `activity-log.md` (local, gitignored).
 
-Last updated: 2026-11-21
+Last updated: 2026-11-28
 
 ## Phase status
 
@@ -36,6 +36,7 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Hunting checklist rules  | Competition and hire-rate hard rules, priority-country score bonus            | 🟡 `44d1079` on `feat/hunting-rules` (2026-11-21), not pushed or merged; e2e not run                         |
 | Cleanup Phase A          | Remove n8n, self-hosting, Upwork API stub, PC sync, WhatsApp; fakes test-only | 🟡 `bf21b44`..`6c96f4c` on `chore/cleanup-and-review` (2026-11-21, from hunting-rules), not pushed or merged |
 | Cleanup Phase B          | Area-by-area review fixes (areas 1-8)                                         | 🟡 `13da365`..`2d499af` on `chore/cleanup-and-review` (2026-11-21), not pushed or merged; all checks pass    |
+| Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | 🟡 Uncommitted on `main` checkout (2026-11-28); unit and integration pass; not deployed                      |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1591,6 +1592,47 @@ Commits after `f452ac5`, one per review area, in commit order. Reasons are taken
 
 - The Upwork connector is on a different Claude account (the cloud routine's); this development session is
   intentionally not connected to it.
+
+## Upwork search filters follow soft rules (2026-11-28, uncommitted, not deployed)
+
+Gap note: this file was not updated between 2026-11-21 and 2026-11-28. Soft rules themselves came in
+`5987d3a` (2026-11-26, "feat(leads): soft rules, Potential score and Hot/Warm/Cold tiers"), and the Company
+Leads and Apollo Usage work merged to `main` (`0e50f09`, `aedf8a1`) are not yet recorded here. Needs a
+separate update.
+
+Branch discrepancy: the request described this change as being on `feat/company-leads`; `git branch
+--show-current` reports `main` (HEAD `aedf8a1`), and the only uncommitted files are the three below.
+
+### Problem
+
+Since 2026-11-26 soft rules (`leads.softRules`, default on) make BUDGET and PAYMENT_VERIFIED only lower the
+Potential score. `GET /api/import/context` still sent `fixedMin`/`hourlyMin` and `verifiedPaymentOnly` to the
+agent, which passed them to Upwork's `find_jobs` search, so those jobs were dropped at Upwork and never scored.
+
+### Implemented
+
+- `src/modules/imports/service.ts`: new exported `searchFilters(config)`, used by `getImportContext`. With
+  soft rules on it returns `fixedMin: null`, `hourlyMin: null`, `verifiedPaymentOnly: false`; job type and
+  category are still sent. With soft rules off the previous behaviour is unchanged.
+- The sync skill (`SKILL.md`) needed no change: it omits `budget_min` when the value is null.
+- `tests/integration/imports.test.ts`: new test "leaves budget and payment verification out of the Upwork
+  search when soft rules are on".
+- `docs/upwork-sync.md`: new "Search filters" section.
+
+### Verification (as reported by the developer session, 2026-11-28)
+
+- Typecheck: pass.
+- ESLint on the changed files: pass.
+- Unit tests: 284/284 pass.
+- Integration tests: 126/126 pass.
+- e2e and production build: not reported as run.
+
+### Open items
+
+- Commit the change.
+- Not deployed to Render; the live sync keeps filtering at Upwork until it is deployed.
+- Expected effect after deploy (not yet observed): more jobs reach screening, Upwork detail calls and OpenAI
+  scoring, so connector and OpenAI usage per sync should rise. Check after the first live sync.
 
 ## Environment notes
 
