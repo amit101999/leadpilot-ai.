@@ -2,25 +2,7 @@
  * Start-up work for the Node.js runtime, loaded only from src/instrumentation.ts when NEXT_RUNTIME is "nodejs",
  * so none of it (database, OpenAI, node:crypto) is bundled into the Edge runtime.
  */
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
 export async function registerNode(): Promise<void> {
-  if (process.env.E2E_FAKE_PROVIDERS === "1") {
-    let host = "";
-    try {
-      host = new URL(process.env.APP_BASE_URL ?? "").hostname;
-    } catch {
-      // An invalid or missing APP_BASE_URL is not localhost.
-    }
-    if (!LOCAL_HOSTS.has(host)) {
-      throw new Error("E2E_FAKE_PROVIDERS=1 is only allowed when APP_BASE_URL is a localhost address");
-    }
-    const [{ installTestProviders }, { createFakeProviders }] = await Promise.all([
-      import("@/modules/providers"),
-      import("../tests/fakes/providers"),
-    ]);
-    installTestProviders(createFakeProviders());
-  }
   if (process.env.MIGRATE_ON_START === "true") {
     const { runMigrations } = await import("@/lib/database/migrate-on-start");
     await runMigrations();

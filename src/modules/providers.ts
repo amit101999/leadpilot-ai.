@@ -30,19 +30,7 @@ export interface Providers {
 }
 
 let cached: Providers | undefined;
-let override: Providers | undefined;
-
-/**
- * Fakes installed for a whole test process (integration tests, or the browser tests' server). Kept on
- * globalThis so every server bundle of the process sees the same value.
- */
-const TEST_PROVIDERS = Symbol.for("leadpilot.testProviders");
-type WithTestProviders = typeof globalThis & { [TEST_PROVIDERS]?: Providers };
-
 export function getProviders(): Providers {
-  if (override) return override;
-  const installed = (globalThis as WithTestProviders)[TEST_PROVIDERS];
-  if (installed) return installed;
   if (cached) return cached;
   const config = env();
   cached = {
@@ -77,14 +65,4 @@ function createEmailProvider(config: ReturnType<typeof env>): EmailProvider {
     from: config.EMAIL_FROM,
     timeoutMs: config.SMTP_TIMEOUT_MS,
   });
-}
-
-/** Tests only: replace the providers for the current test (undefined restores the default). */
-export function setProvidersForTesting(providers: Providers | undefined): void {
-  override = providers;
-}
-
-/** Tests only: install fakes as the default providers of this process (undefined removes them). */
-export function installTestProviders(providers: Providers | undefined): void {
-  (globalThis as WithTestProviders)[TEST_PROVIDERS] = providers;
 }
