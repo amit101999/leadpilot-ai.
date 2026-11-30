@@ -1,22 +1,12 @@
 # Deployment
 
 **Production: [Render + Neon](#render--neon-production)** at `https://leads.peepalx.com`, deployed from `main` once CI
-passes. Docker is used twice: Render builds the production image from the [`Dockerfile`](../Dockerfile), and
-[`docker-compose.yml`](../docker-compose.yml) runs the local development and test database.
+passes. Render builds the production image from the [`Dockerfile`](../Dockerfile).
 
-Files: [`render.yaml`](../render.yaml), [`Dockerfile`](../Dockerfile), [`docker-compose.yml`](../docker-compose.yml),
+Files: [`render.yaml`](../render.yaml), [`Dockerfile`](../Dockerfile),
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 (A self-hosted Docker Compose stack with Caddy, n8n, a Cloudflare Tunnel and an SSH deploy job existed until November 2026. It was never used in production and was removed; it remains in the git history.)
-
-## Local database
-
-```sh
-docker compose up -d postgres   # Postgres 16 on 127.0.0.1:${POSTGRES_PORT:-55432}, volume postgres-data
-```
-
-On first start `database/docker/init` also creates the `leadpilot_test` database used by the integration and e2e tests.
-The password comes from `POSTGRES_PASSWORD` in `.env` and is fixed when the volume is first created.
 
 ## The production image
 
@@ -74,14 +64,8 @@ Render's own proxy terminates HTTPS. Runs execute inside the web service.
    the DNS of `peepalx.com` add `CNAME leads → <service>.onrender.com`. The domain uses **GoDaddy** nameservers
    (`ns27`/`ns28.domaincontrol.com`), so add it in GoDaddy → DNS; a record in Cloudflare has no effect unless the
    nameservers are moved there (then use **Proxy status: DNS only** so Render can issue the certificate). Wait until Render shows the domain as verified.
-5. **First admin** (once, from the repository on your PC; the password never leaves your machine):
-
-   ```sh
-   DATABASE_URL='<Neon direct URL>' SEED_ADMIN_EMAIL='you@example.com' SEED_ADMIN_PASSWORD='<12+ characters>' npm run db:seed
-   ```
-
-   On Windows PowerShell set the three values with `$env:NAME='...'` first. The service must have started once
-   (so the tables exist).
+5. **First admin**: set `ADMIN_USERNAME` and `ADMIN_PASSWORD` on the Render service (see `render.yaml`). The seed
+   script was removed on 2026-11-30.
 
 6. Open `https://leads.peepalx.com`, sign in, create an import token (Settings), and give it to the Upwork sync's
    cloud routine ([upwork-sync.md](upwork-sync.md#running-the-sync-in-the-cloud-production-setup)).
@@ -100,15 +84,13 @@ unreachable database) or a missing setting therefore leaves the old version live
 
 ## CI
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (GitHub Actions) tests every pull request and every push to
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (GitHub Actions) checks every pull request and every push to
 `main`:
 
 ```
 git push ──► GitHub Actions
-              ├─ quality       format:check, lint, typecheck, test:unit
-              ├─ integration   test:integration against a Postgres service container
-              ├─ e2e           test:e2e (Playwright, Chromium) against a Postgres service container
-              └─ build         next build; the production Docker image (not pushed); docker compose config
+              ├─ quality       format:check, lint, typecheck
+              └─ build         next build; the production Docker image (not pushed)
                     │ all green on main
                     ▼
               Render deploys that commit (autoDeployTrigger: checksPass)

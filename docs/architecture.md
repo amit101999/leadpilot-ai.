@@ -1,8 +1,7 @@
 # Architecture
 
 One Next.js application serves the UI and the JSON API. PostgreSQL holds all state. External services (job source,
-AI model, e-mail) sit behind provider interfaces (`src/modules/providers.ts`). The app always uses the real ones;
-the automated tests substitute fakes from `tests/fakes`. Runs execute inside the app process.
+AI model, e-mail) sit behind provider interfaces (`src/modules/providers.ts`). The app always uses the real ones. Runs execute inside the app process.
 
 ```
  Browser ──HTTPS──► Render (TLS) ──► Next.js app (Docker) ─────────► Neon PostgreSQL
@@ -25,11 +24,10 @@ the automated tests substitute fakes from `tests/fakes`. Runs execute inside the
 | `src/app/api/**`           | Thin route handlers: parse and validate input, call a module, return JSON                                                                                                                                                       |
 | `src/proxy.ts`             | Redirects signed-out page requests to `/login?next=…` (Next.js 16 "proxy", formerly middleware)                                                                                                                                 |
 | `src/modules/*`            | Business logic per domain: `profiles`, `runs` (engine), `qualification`, `ai`, `ai-usage`, `apollo`, `company-search`, `notifications`, `job-sources`, `jobs`, `dashboard`, `exports`, `audit`, `integrations`, `auth`, `users` |
-| `src/modules/providers.ts` | Builds the real providers (import source, OpenAI, SMTP or Brevo); tests substitute fakes from `tests/fakes`                                                                                                                     |
+| `src/modules/providers.ts` | Builds the real providers (import source, OpenAI, SMTP or Brevo)                                                                                                                                                                |
 | `src/lib/*`                | Shared infrastructure: env validation, database client and schema, auth, HTTP wrappers, security helpers, money, logging, UI helpers                                                                                            |
 | `src/components/**`        | React components per page area, plus `ui/` primitives                                                                                                                                                                           |
 | `database/`                | Migrations (`migrations/`), migrate runner, seed                                                                                                                                                                                |
-| `tests/fakes/`             | Fake job source (demo jobs), AI and e-mail used only by the automated tests                                                                                                                                                     |
 
 Route handlers use one of the wrappers from `src/lib/http/api.ts`: `userRoute(minRole, …)` (session cookie, role
 check, same-origin check on state-changing methods) and `publicRoute` (login, logout, health); the import API uses `tokenRoute` (Bearer import token). The wrappers also attach a request id and turn
@@ -127,8 +125,7 @@ evaluateOne() (src/modules/runs/engine/evaluation.ts)
 - `NOT_CONFIGURED` failures are not recorded (no request was sent). A `REJECTED` call (400/401/403/404/422) is
   recorded as `PROVIDER_ERROR` with its HTTP status, and the loop stops. A rate-limit row is written before the
   back-off pause, so its latency is the call's own.
-- The test fake (`tests/fakes/mock-evaluator.ts`) reports no usage; its rows carry `provider = 'mock'` and every
-  report excludes them.
+- Rows with `provider = 'mock'` (written by the test fakes removed on 2026-11-30) are excluded from every report.
 - The page (`/ai-usage`, OPERATOR and ADMIN only) shows 7/30/90-day totals, cost per scored job and per qualified
   lead, p50/p95 latency, a daily cost chart, breakdowns by model and by profile, and the 25 latest calls. The
   dashboard header shows the 30-day spend. Non-admins see only calls for profiles they own.
