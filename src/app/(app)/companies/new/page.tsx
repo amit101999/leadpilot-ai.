@@ -11,7 +11,7 @@ export default async function NewCompanySearchPage() {
   const { actor } = await requireUser();
   if (!hasRole(actor, "OPERATOR")) notFound();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">New company search</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">

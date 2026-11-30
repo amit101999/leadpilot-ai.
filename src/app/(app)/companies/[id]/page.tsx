@@ -44,7 +44,7 @@ export default async function CompanySearchPage({ params }: { params: Promise<{ 
   const apollo = getProviders().companies.checkConfiguration();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[13px] text-muted">
@@ -60,7 +60,7 @@ export default async function CompanySearchPage({ params }: { params: Promise<{ 
         </Button>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel id="criteria" title="What it looks for">
           <dl className="grid gap-3 px-4 py-4">
             <Summary label="Apollo keyword tags" values={c.apollo.keywordTags} />

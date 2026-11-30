@@ -67,7 +67,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-muted">

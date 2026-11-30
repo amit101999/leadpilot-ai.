@@ -29,7 +29,7 @@ export default async function NotificationsPage({
   const { items, total } = await listNotifications(getDb(), actor, { ...filters, ...page });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Notifications</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">

@@ -15,7 +15,7 @@ export default async function DoNotContactPage() {
   if (!hasRole(actor, "OPERATOR")) notFound();
   const entries = await listSuppressions(getDb(), actor);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <p className="text-[13px] text-muted">
           <Link href="/companies" className="hover:underline">

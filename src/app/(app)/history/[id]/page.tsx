@@ -56,7 +56,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
   const errorSummary = run.errorSummary as { message?: string; stage?: string | null } | null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted">
@@ -146,22 +146,22 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               <caption className="sr-only">Alerts for this run</caption>
               <thead className="text-muted">
                 <tr className="border-b border-line">
-                  <th scope="col" className="px-4 py-2 font-medium">
+                  <th scope="col" className="px-3 py-2 font-medium">
                     Job
                   </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
+                  <th scope="col" className="px-3 py-2 font-medium">
                     Recipient
                   </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
+                  <th scope="col" className="px-3 py-2 font-medium">
                     Status
                   </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                  <th scope="col" className="px-3 py-2 text-right font-medium">
                     Attempts
                   </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
+                  <th scope="col" className="px-3 py-2 font-medium">
                     Sent
                   </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
+                  <th scope="col" className="px-3 py-2 font-medium">
                     Last error
                   </th>
                 </tr>
@@ -169,20 +169,20 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               <tbody>
                 {notifications.items.map((n) => (
                   <tr key={n.id} className="border-b border-line last:border-0">
-                    <td className="max-w-64 px-4 py-2">
+                    <td className="max-w-64 px-3 py-2">
                       <Link href={`/jobs/${n.jobId}`} className="hover:text-accent hover:underline">
                         {n.jobTitle}
                       </Link>
                     </td>
-                    <td className="px-4 py-2">{n.recipientLabel}</td>
-                    <td className="px-4 py-2">
+                    <td className="px-3 py-2">{n.recipientLabel}</td>
+                    <td className="px-3 py-2">
                       <StatusBadge status={n.status} />
                     </td>
-                    <td className="px-4 py-2 text-right">{n.attempts}</td>
-                    <td className="px-4 py-2 whitespace-nowrap">
+                    <td className="px-3 py-2 text-right">{n.attempts}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       <Time value={n.sentAt} />
                     </td>
-                    <td className="max-w-64 px-4 py-2 text-muted">{n.lastError ?? "–"}</td>
+                    <td className="max-w-64 px-3 py-2 text-muted">{n.lastError ?? "–"}</td>
                   </tr>
                 ))}
               </tbody>

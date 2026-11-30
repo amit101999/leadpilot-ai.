@@ -37,7 +37,7 @@ export default async function DashboardPage() {
   const t = data.totals;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Dashboard</h1>
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel id="recent-runs" title="Recent runs">
           {data.recentRuns.length === 0 ? (
             <EmptyState title="No runs yet">Runs you start appear here with their results.</EmptyState>
@@ -107,19 +107,19 @@ export default async function DashboardPage() {
                 <caption className="sr-only">Most recent runs</caption>
                 <thead className="text-muted">
                   <tr className="border-b border-line">
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Run
                     </th>
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Profile
                     </th>
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Status
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
                       Qualified
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
                       Sent
                     </th>
                   </tr>
@@ -127,7 +127,7 @@ export default async function DashboardPage() {
                 <tbody>
                   {data.recentRuns.map((run) => (
                     <tr key={run.id} className="border-b border-line last:border-0">
-                      <td className="px-4 py-2">
+                      <td className="px-3 py-2">
                         <Link href={`/run/${run.id}`} className="font-medium text-accent hover:underline">
                           {shortId(run.id)}
                         </Link>
@@ -135,12 +135,12 @@ export default async function DashboardPage() {
                           <Time value={run.createdAt} />
                         </div>
                       </td>
-                      <td className="max-w-40 truncate px-4 py-2">{run.profileName}</td>
-                      <td className="px-4 py-2">
+                      <td className="max-w-40 truncate px-3 py-2">{run.profileName}</td>
+                      <td className="px-3 py-2">
                         <StatusBadge status={run.status} />
                       </td>
-                      <td className="px-4 py-2 text-right">{formatCount(run.qualifiedCount)}</td>
-                      <td className="px-4 py-2 text-right">{formatCount(run.notifiedCount)}</td>
+                      <td className="px-3 py-2 text-right">{formatCount(run.qualifiedCount)}</td>
+                      <td className="px-3 py-2 text-right">{formatCount(run.notifiedCount)}</td>
                     </tr>
                   ))}
                 </tbody>

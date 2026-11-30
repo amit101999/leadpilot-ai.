@@ -27,7 +27,7 @@ export default async function CompanyRunPage({ params }: { params: Promise<{ id:
   const initial = JSON.parse(JSON.stringify({ ...toRunView(run), searchName: search.name })) as RunView;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <p className="text-[13px] text-muted">
           <Link href="/companies" className="hover:underline">

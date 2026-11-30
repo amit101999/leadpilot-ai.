@@ -27,7 +27,7 @@ export default async function SettingsPage() {
   const tokens = hasRole(actor, "OPERATOR") ? await listImportTokens(getDb(), actor) : [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Settings</h1>
       </header>
