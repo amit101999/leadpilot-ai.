@@ -52,7 +52,7 @@ export default async function CompanySearchPage({ params }: { params: Promise<{ 
               Company Leads
             </Link>
           </p>
-          <h1 className="text-[28px] leading-tight font-semibold">{search.name}</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">{search.name}</h1>
           {search.description && <p className="mt-1 text-sm text-muted">{search.description}</p>}
         </div>
         <Button variant="secondary" asChild>

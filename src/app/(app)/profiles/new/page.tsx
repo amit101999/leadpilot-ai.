@@ -28,7 +28,7 @@ export default async function NewProfilePage() {
             Search Profiles
           </Link>
         </p>
-        <h1 className="text-[28px] leading-tight font-semibold">New search profile</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">New search profile</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           The fields start with the initial defaults. Change anything, then create the profile as version 1.
         </p>

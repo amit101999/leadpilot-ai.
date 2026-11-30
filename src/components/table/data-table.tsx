@@ -79,7 +79,7 @@ export function DataTable<T>({
       <div className="relative overflow-x-auto">
         <table className="tabular w-full text-left text-[13px]">
           <caption className="sr-only">{caption}</caption>
-          <thead className="text-muted">
+          <thead className="bg-sunken/50 text-xs text-muted">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id} className="border-b border-line">
                 {group.headers.map((header) => {
@@ -92,7 +92,7 @@ export function DataTable<T>({
                       scope="col"
                       aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
                       className={cn(
-                        "px-4 py-2 font-medium whitespace-nowrap",
+                        "px-4 py-2.5 font-medium whitespace-nowrap",
                         colMeta?.align === "right" && "text-right",
                         colMeta?.className,
                       )}
@@ -128,7 +128,10 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="border-b border-line last:border-0 hover:bg-sunken/60">
+              <tr
+                key={row.id}
+                className="border-b border-line transition-colors last:border-0 hover:bg-sunken/60"
+              >
                 {row.getVisibleCells().map((cell) => {
                   const colMeta = cell.column.columnDef.meta;
                   return (

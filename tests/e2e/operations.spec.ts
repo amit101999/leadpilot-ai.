@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_OPERATOR } from "../../playwright.config";
-import { openApp, signIn, waitForHydrated, waitForHydratedForm } from "./helpers";
+import { openApp, runProfileViaApi, signIn, waitForHydrated, waitForHydratedForm } from "./helpers";
 
 const BASE_URL = "http://localhost:3100";
 
@@ -57,11 +57,7 @@ test("recipient opt-in, e-mail alerts on a profile, a run, and the alerts on the
   const profileId = page.url().split("/").pop();
 
   // Run it and wait for the result.
-  await page.goto(`/run?profileId=${profileId}`);
-  await page.getByRole("button", { name: "Run agent" }).click();
-  await expect(page.getByRole("dialog", { name: "Start a run?" })).toContainText("Up to 10 qualified leads");
-  await page.getByRole("dialog").getByRole("button", { name: "Start run" }).click();
-  await expect(page.getByText("This run has finished")).toBeVisible({ timeout: 90_000 });
+  await runProfileViaApi(page, profileId);
 
   // The alerts are listed and marked sent (fake e-mail).
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Notifications" }).click();
@@ -74,16 +70,9 @@ test("recipient opt-in, e-mail alerts on a profile, a run, and the alerts on the
   );
 });
 
-/** Starts a run of the profile from the Run Agent page, waits for it to finish and returns its id. */
-async function runProfile(page: Page, profileId: string, expectedLimit: number) {
-  await page.goto(`/run?profileId=${profileId}`);
-  await page.getByRole("button", { name: "Run agent" }).click();
-  const dialog = page.getByRole("dialog", { name: "Start a run?" });
-  await expect(dialog).toContainText(`Up to ${expectedLimit} qualified leads`);
-  await dialog.getByRole("button", { name: "Start run" }).click();
-  await expect(page).toHaveURL(/\/run\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("This run has finished")).toBeVisible({ timeout: 90_000 });
-  return page.url().split("/").pop()!;
+/** Starts a run of the profile, waits for it to finish and returns its id. */
+async function runProfile(page: Page, profileId: string) {
+  return runProfileViaApi(page, profileId);
 }
 
 async function sentAlerts(page: Page, runId: string) {
@@ -112,11 +101,11 @@ test("the alert limit holds, and a rerun of the same profile sends no repeat ale
   const profileId = page.url().split("/").pop()!;
 
   // The mock feed qualifies more than two leads, so the limit decides how many are sent.
-  const first = await runProfile(page, profileId, 2);
+  const first = await runProfile(page, profileId);
   expect(await sentAlerts(page, first)).toBe(2);
 
   // Same profile, same recipient: the next-best leads may be sent, but never one already alerted.
-  const second = await runProfile(page, profileId, 2);
+  const second = await runProfile(page, profileId);
   expect(await sentAlerts(page, second)).toBeLessThanOrEqual(2);
 
   const all = await page.request.get(`/api/notifications?pageSize=100`);

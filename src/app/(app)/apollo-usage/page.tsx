@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UsageTabs } from "@/components/layout/usage-tabs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MetricStrip } from "@/components/dashboard/metric-strip";
@@ -87,9 +88,10 @@ export default async function ApolloUsagePage({ searchParams }: { searchParams: 
 
   return (
     <div className="flex flex-col gap-6">
+      <UsageTabs current="apollo" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-semibold">Apollo Usage</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Apollo Usage</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Your Apollo credit balance and rate limits (live from Apollo, free to check), and what LeadPilot
             spent from them. Company search costs 1 credit per page; enrichment 1 credit per company.

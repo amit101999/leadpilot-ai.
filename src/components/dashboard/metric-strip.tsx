@@ -12,11 +12,23 @@ export interface Metric {
 }
 
 /** One bordered strip with dividers, not a grid of separate cards. */
+/** One column per metric on wide screens (static class names, so Tailwind keeps them). */
+const WIDE_COLUMNS: Record<number, string> = {
+  4: "xl:grid-cols-4",
+  5: "xl:grid-cols-5",
+  6: "xl:grid-cols-6",
+  7: "xl:grid-cols-7",
+  8: "xl:grid-cols-8",
+};
+
 export function MetricStrip({ metrics, label }: { metrics: Metric[]; label: string }) {
   return (
     <dl
       aria-label={label}
-      className="grid grid-cols-2 overflow-hidden rounded-panel border border-line bg-surface sm:grid-cols-4 xl:grid-cols-8"
+      className={cn(
+        "grid grid-cols-2 overflow-hidden rounded-panel border border-line bg-surface sm:grid-cols-4",
+        WIDE_COLUMNS[Math.min(Math.max(metrics.length, 4), 8)],
+      )}
     >
       {metrics.map((metric) => (
         <div

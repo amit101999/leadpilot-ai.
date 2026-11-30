@@ -8,7 +8,8 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        neutral: "bg-info-soft text-muted",
+        neutral: "bg-sunken text-muted",
+        info: "bg-info-soft text-info",
         accent: "bg-accent-soft text-accent",
         success: "bg-success-soft text-success",
         warning: "bg-warning-soft text-warning",
@@ -47,7 +48,7 @@ const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   PENDING_AI: { tone: "neutral", label: "Pending AI" },
   QUALIFIED: { tone: "success", label: "Qualified" },
   // lead tiers
-  HOT: { tone: "danger", label: "Hot lead" },
+  HOT: { tone: "accent", label: "Hot lead" },
   WARM: { tone: "warning", label: "Warm lead" },
   COLD: { tone: "neutral", label: "Cold" },
   REJECTED: { tone: "danger", label: "Rejected" },
@@ -94,7 +95,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
 const FIT_TONES: Record<FitLevel, BadgeTone> = {
   BAD: "danger",
   DECENT: "warning",
-  GOOD: "accent",
+  GOOD: "info",
   BEST_FIT: "success",
 };
 

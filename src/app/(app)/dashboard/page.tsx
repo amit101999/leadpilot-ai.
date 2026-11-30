@@ -4,9 +4,9 @@ import Link from "next/link";
 import { DailyChart } from "@/components/dashboard/daily-chart";
 import { MetricStrip } from "@/components/dashboard/metric-strip";
 import { FetchLauncher } from "@/components/profiles/fetch-launcher";
-import { FunnelRail } from "@/components/runs/funnel-rail";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Panel } from "@/components/ui/panel";
+import { ScoreMeter } from "@/components/ui/score-meter";
 import { Time } from "@/components/ui/time";
 import { hasRole } from "@/lib/auth/authorization";
 import { requireUser } from "@/lib/auth/current-user";
@@ -34,14 +34,13 @@ export default async function DashboardPage() {
     .filter((p) => !p.archivedAt && p.ownerUserId === actor.id)
     .sort((a, b) => Number(b.active) - Number(a.active));
   const states = await fetchStates(db, getProviders(), actor, fetchable);
-  const latest = data.latestRun;
   const t = data.totals;
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-semibold">Dashboard</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Dashboard</h1>
           <p className="mt-1 text-sm text-muted">
             {formatCount(t.activeProfiles)} active search {t.activeProfiles === 1 ? "profile" : "profiles"}.{" "}
             {data.latestSuccessfulRun ? (
@@ -82,57 +81,11 @@ export default async function DashboardPage() {
             value: t.jobsDiscovered,
             hint: `${t.uniqueJobsDiscovered} unique jobs`,
           },
-          { label: "Passed rules", value: t.passedHardFilters },
-          { label: "AI evaluated", value: t.aiEvaluated },
           { label: "Qualified", value: t.qualified },
-          { label: "Rejected", value: t.rejected },
           { label: "Alerts sent", value: t.notificationsSent },
           { label: "Alerts failed", value: t.notificationsFailed, tone: "danger" },
         ]}
       />
-
-      <Panel
-        id="latest-run"
-        title="Latest run"
-        description={
-          latest ? (
-            <>
-              {latest.profileName}, started <Time value={latest.createdAt} />
-            </>
-          ) : undefined
-        }
-        actions={
-          latest && (
-            <>
-              <StatusBadge status={latest.status} />
-              <Link
-                href={`/run/${latest.id}`}
-                className="text-[13px] font-medium text-accent hover:underline"
-              >
-                View run
-              </Link>
-            </>
-          )
-        }
-      >
-        {latest ? (
-          <div className="px-4 py-4">
-            <FunnelRail
-              counts={{
-                discovered: latest.sourceCount,
-                passedFilters: latest.hardFilterPassCount,
-                evaluated: latest.aiEvaluatedCount,
-                qualified: latest.qualifiedCount,
-                notified: latest.notifiedCount,
-              }}
-            />
-          </div>
-        ) : (
-          <EmptyState title="No runs yet">
-            Pick a search profile above and select Fetch jobs to find your first leads.
-          </EmptyState>
-        )}
-      </Panel>
 
       <Panel
         id="daily"
@@ -221,10 +174,7 @@ export default async function DashboardPage() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="tabular text-sm font-semibold" title="AI match score">
-                      {lead.score ?? "–"}
-                      <span className="text-[13px] font-normal text-muted">/100</span>
-                    </span>
+                    <ScoreMeter score={lead.score} />
                     {isSafeLinkHref(lead.jobUrl) && (
                       <a
                         href={lead.jobUrl}
@@ -244,34 +194,7 @@ export default async function DashboardPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Panel
-          id="integrations"
-          title="Integration health"
-          description="Result of the last connection test. Tests run from the Integrations page."
-        >
-          <ul className="divide-y divide-line">
-            {data.integrations.map((integration) => (
-              <li
-                key={integration.name}
-                className="flex items-center justify-between gap-4 px-4 py-2.5 text-[13px]"
-              >
-                <span className="font-medium">{INTEGRATION_NAMES[integration.name] ?? integration.name}</span>
-                <span className="flex items-center gap-2 text-muted">
-                  {integration.status ? (
-                    <>
-                      {integration.stale && <span>Checked over an hour ago</span>}
-                      <StatusBadge status={integration.status} />
-                    </>
-                  ) : (
-                    <span>Not tested yet</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-
+      <div>
         <Panel
           id="failures"
           title="Recent problems"
@@ -306,11 +229,3 @@ export default async function DashboardPage() {
     </div>
   );
 }
-
-const INTEGRATION_NAMES: Record<string, string> = {
-  database: "Database",
-  job_source: "Job source",
-  ai: "AI scoring",
-  email: "E-mail",
-  apollo: "Company discovery",
-};

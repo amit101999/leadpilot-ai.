@@ -37,7 +37,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">Audit Logs</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Audit Logs</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           Who changed what and when: sign-ins, profile versions, recipients, runs and alert retries. Entries
           cannot be edited.

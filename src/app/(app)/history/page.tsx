@@ -26,7 +26,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">Search History</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Search History</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           Every run with the settings it used and what it found. Open a run to see each job and why it passed
           or failed.

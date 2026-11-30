@@ -132,7 +132,7 @@ never pays for obvious misses.
 
 ## Apollo Usage page
 
-Sidebar → **Apollo Usage** (OPERATOR and ADMIN), like AI Usage but for Apollo:
+Sidebar → Admin → **Usage** → **Apollo credits** tab (OPERATOR and ADMIN), like the AI tab but for Apollo:
 
 - **Live, from Apollo (free calls, account-wide):** credit balance for the billing cycle per credit type
   (`POST /usage_stats/credit_usage_stats`) and the rate limits of the endpoints LeadPilot uses, per minute, hour

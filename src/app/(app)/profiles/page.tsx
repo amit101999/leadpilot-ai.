@@ -37,15 +37,11 @@ function SyncLine({ overview }: { overview: SyncOverview | undefined }) {
 
 export const metadata: Metadata = { title: "Search Profiles" };
 
-export default async function ProfilesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ archived?: string }>;
-}) {
+export default async function ProfilesPage() {
   const { actor } = await requireUser();
-  const showArchived = (await searchParams).archived === "1";
   const db = getDb();
-  const profiles = await listProfiles(db, actor, { includeArchived: showArchived });
+  // Archived profiles are kept (with their history) but no longer shown.
+  const profiles = await listProfiles(db, actor);
   const [syncOverviews, fetches] = await Promise.all([
     listSyncOverviews(
       db,
@@ -60,7 +56,7 @@ export default async function ProfilesPage({
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-semibold">Search Profiles</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Search Profiles</h1>
           <p className="mt-1 max-w-prose text-sm text-muted">
             Each profile is a set of rules the agent uses to find and qualify jobs. Every save creates a new
             version; runs keep the version they started with.
@@ -76,18 +72,7 @@ export default async function ProfilesPage({
         )}
       </header>
 
-      <Panel
-        id="profiles"
-        actions={
-          <Link
-            href={showArchived ? "/profiles" : "/profiles?archived=1"}
-            className="text-[13px] font-medium text-accent hover:underline"
-          >
-            {showArchived ? "Hide archived profiles" : "Show archived profiles"}
-          </Link>
-        }
-        title={`${profiles.length} ${profiles.length === 1 ? "profile" : "profiles"}`}
-      >
+      <Panel id="profiles" title={`${profiles.length} ${profiles.length === 1 ? "profile" : "profiles"}`}>
         {profiles.length === 0 ? (
           <EmptyState
             title="No search profiles yet"
@@ -105,7 +90,6 @@ export default async function ProfilesPage({
           <ul className="divide-y divide-line">
             {profiles.map((profile) => {
               const config = parseStoredConfig(profile.configuration);
-              const archived = Boolean(profile.archivedAt);
               return (
                 <li
                   key={profile.id}
@@ -120,7 +104,6 @@ export default async function ProfilesPage({
                         {profile.name}
                       </Link>
                       {profile.active && <Badge tone="success">Active</Badge>}
-                      {archived && <Badge>Archived</Badge>}
                     </div>
                     {profile.description && (
                       <p className="mt-0.5 max-w-prose text-[13px] text-muted">{profile.description}</p>
@@ -143,9 +126,14 @@ export default async function ProfilesPage({
                   {canEdit && (
                     <div className="flex flex-col items-start gap-2 lg:items-end">
                       <ProfileActions
-                        profile={{ id: profile.id, name: profile.name, active: profile.active, archived }}
+                        profile={{
+                          id: profile.id,
+                          name: profile.name,
+                          active: profile.active,
+                          archived: false,
+                        }}
                       />
-                      {!archived && fetches.get(profile.id) && (
+                      {fetches.get(profile.id) && (
                         <FetchJobsButton profileId={profile.id} initial={fetches.get(profile.id)!} />
                       )}
                     </div>

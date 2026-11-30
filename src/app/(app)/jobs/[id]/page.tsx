@@ -2,7 +2,8 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, FitLevelBadge, StatusBadge, type BadgeTone } from "@/components/ui/badge";
+import { Badge, StatusBadge, type BadgeTone } from "@/components/ui/badge";
+import { ScoreMeter } from "@/components/ui/score-meter";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ClientCard } from "@/components/jobs/client-card";
 import { Facts, known } from "@/components/ui/facts";
@@ -328,11 +329,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         actions={
           latest && (
             <>
-              <span className="tabular text-xl font-semibold">
-                {latest.score ?? "–"}
-                <span className="text-sm font-normal text-muted">/100</span>
-              </span>
-              <FitLevelBadge score={latest.score} />
+              <ScoreMeter score={latest.score} size="lg" />
               <StatusBadge status={latest.tier ?? latest.decision} />
             </>
           )
