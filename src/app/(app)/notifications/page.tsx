@@ -31,7 +31,7 @@ export default async function NotificationsPage({
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">Notifications</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Notifications</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           Every e-mail alert and what happened to it. Sent means the mail server accepted the e-mail; it is
           not proof that it reached the inbox.

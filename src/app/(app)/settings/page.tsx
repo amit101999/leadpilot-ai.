@@ -29,7 +29,7 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">Settings</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Settings</h1>
       </header>
 
       <Panel id="account" title="Account">

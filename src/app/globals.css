@@ -4,56 +4,58 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. Neutral working surfaces, one teal accent for primary actions
- * and focus, and semantic status colours. Every text/background pair used in
- * the UI meets WCAG AA (4.5:1) in both themes.
+ * Design tokens. Ink-navy working surfaces, one saffron accent for primary actions, focus and the active place
+ * in the navigation, and semantic status colours. Every text/background pair used in the UI meets WCAG AA (4.5:1)
+ * in both themes; input borders (line-strong) meet 3:1 against their surface.
  */
 :root {
-  --canvas: #f6f7f9;
+  --canvas: #f4f5f1;
   --surface: #ffffff;
-  --surface-sunken: #eef1f4;
-  --line: #e3e6ea;
-  --line-strong: #c9cfd6;
-  --ink: #17202a;
-  --muted: #5b6672;
-  --accent: #0f766e;
-  --accent-hover: #0d645d;
+  --surface-sunken: #eceee8;
+  --line: #e1e4dc;
+  --line-strong: #868e82;
+  --ink: #16202b;
+  --muted: #55606c;
+  --accent: #8a5c00;
+  --accent-hover: #714b00;
   --accent-ink: #ffffff;
-  --accent-soft: #e3f3f1;
-  --success: #15803d;
-  --success-soft: #e6f4ea;
-  --warning: #b45309;
-  --warning-soft: #fdf1e2;
-  --danger: #b91c1c;
-  --danger-soft: #fcebea;
-  --info-soft: #eef1f4;
-  --focus: #0f766e;
+  --accent-soft: #fbf0d9;
+  --success: #157a3b;
+  --success-soft: #e4f3e9;
+  --warning: #b4470a;
+  --warning-soft: #fcebdd;
+  --danger: #b42318;
+  --danger-soft: #fbe8e6;
+  --info: #1c5db5;
+  --info-soft: #e7effb;
+  --focus: #8a5c00;
   /* Chart series, validated with the dataviz validator against #ffffff (all checks pass). */
   --series-1: #0a9a8a;
   --series-2: #2a78d6;
 }
 
 .dark {
-  --canvas: #0e1316;
-  --surface: #151b1f;
-  --surface-sunken: #1b2328;
-  --line: #253038;
-  --line-strong: #344049;
-  --ink: #e6ebee;
-  --muted: #9aa6af;
-  --accent: #2dd4bf;
-  --accent-hover: #5eead4;
-  --accent-ink: #062b27;
-  --accent-soft: #10302c;
+  --canvas: #0f1720;
+  --surface: #16202b;
+  --surface-sunken: #1c2836;
+  --line: #263445;
+  --line-strong: #60738a;
+  --ink: #e8edf2;
+  --muted: #93a1b0;
+  --accent: #f2b441;
+  --accent-hover: #f6c76c;
+  --accent-ink: #1a1300;
+  --accent-soft: #33290f;
   --success: #4ade80;
-  --success-soft: #11291b;
-  --warning: #fbbf24;
-  --warning-soft: #2e2410;
+  --success-soft: #10281c;
+  --warning: #fb923c;
+  --warning-soft: #2f1d10;
   --danger: #f87171;
-  --danger-soft: #331617;
-  --info-soft: #1b2328;
-  --focus: #2dd4bf;
-  /* Dark steps of the same hues, validated against #151b1f (all checks pass). */
+  --danger-soft: #321619;
+  --info: #7db8f7;
+  --info-soft: #12233a;
+  --focus: #f2b441;
+  /* Dark steps of the same hues; at least 4.5:1 against the dark surface (#16202b). */
   --series-1: #10a594;
   --series-2: #3987e5;
 }
@@ -76,13 +78,14 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-focus: var(--focus);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --radius-control: 6px;
-  --radius-panel: 10px;
+  --radius-panel: 8px;
 }
 
 @layer base {
@@ -99,6 +102,8 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    /* Numbers line up in every table and metric. */
+    font-variant-numeric: tabular-nums;
   }
   /* Visible keyboard focus everywhere; mouse clicks do not show the ring. */
   :focus-visible {

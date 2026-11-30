@@ -99,11 +99,13 @@ export function RunProgress({
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted">
-            <Link href="/run" className="hover:text-ink hover:underline">
-              Run Agent
+            <Link href="/history" className="hover:text-ink hover:underline">
+              Search History
             </Link>
           </p>
-          <h1 className="text-[28px] leading-tight font-semibold">Run {shortId(run.id)}</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">
+            Run {shortId(run.id)}
+          </h1>
           <p className="mt-1 text-sm text-muted">
             {run.profileName}, started <Time value={run.startedAt ?? run.createdAt} />
             {elapsed !== null && <>, took {formatDuration(elapsed)}</>}

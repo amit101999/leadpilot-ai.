@@ -64,7 +64,7 @@ export async function apiFetch<T>(
   return payload?.data as T;
 }
 
-/** A fresh key per user intent (one click of "Run agent"), not per network attempt. */
+/** A fresh key per user intent (one click of a "start" button), not per network attempt. */
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }

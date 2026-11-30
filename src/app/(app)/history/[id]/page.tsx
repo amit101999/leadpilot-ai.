@@ -64,7 +64,9 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               Search History
             </Link>
           </p>
-          <h1 className="text-[28px] leading-tight font-semibold">Run {shortId(run.id)}</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">
+            Run {shortId(run.id)}
+          </h1>
           <p className="mt-1 text-sm text-muted">
             {run.profileName}
             {snapshot.success && `, configuration version ${snapshot.data.profile.versionNumber}`}, started{" "}

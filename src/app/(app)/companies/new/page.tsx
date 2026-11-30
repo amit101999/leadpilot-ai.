@@ -13,7 +13,7 @@ export default async function NewCompanySearchPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">New company search</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">New company search</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">
           Define what kind of companies you want. Apollo filters keep the search cheap; the relevance check
           makes sure each company really matches.

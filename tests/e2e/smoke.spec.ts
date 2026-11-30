@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { E2E_ADMIN } from "../../playwright.config";
-import { openApp, signIn, waitForLoginForm } from "./helpers";
+import { openApp, runProfileViaApi, signIn, waitForLoginForm } from "./helpers";
 
 test.describe("signed out", () => {
   // These tests are about signing in and out, so they start without the saved session.
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("redirects to sign-in and rejects a wrong password", async ({ page }) => {
-    await page.goto("/run");
-    await expect(page).toHaveURL(/\/login\?next=%2Frun$/);
+    await page.goto("/profiles");
+    await expect(page).toHaveURL(/\/login\?next=%2Fprofiles$/);
     await waitForLoginForm(page);
     await page.getByLabel("Email").fill(E2E_ADMIN.email);
     await page.getByLabel("Password").fill("definitely-wrong");
@@ -40,31 +40,25 @@ test("starts a run and watches it finish (test fakes)", async ({ page }) => {
   await openApp(page);
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Run Agent" }).click();
-  await expect(page.getByRole("heading", { name: "Run Agent" })).toBeVisible();
-  await expect(page.getByText("Fixed-price only")).toBeVisible();
-
-  await page.getByRole("button", { name: "Run agent" }).click();
-  const dialog = page.getByRole("dialog", { name: "Start a run?" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Start run" }).click();
-
-  await expect(page).toHaveURL(/\/run\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("This run has finished")).toBeVisible({ timeout: 90_000 });
+  await runProfileViaApi(page);
   const funnel = page.getByRole("list", { name: "Lead funnel" });
   await expect(funnel).toContainText("Discovered");
 
+  // The Run Agent page is gone: its old address leads to Search Profiles.
+  await page.goto("/run");
+  await expect(page).toHaveURL(/\/profiles$/);
+
+  // The dashboard no longer shows the latest-run funnel or integration health.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" }).click();
-  await expect(page.getByRole("list", { name: "Lead funnel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent runs" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Latest run" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Integration health" })).toHaveCount(0);
 });
 
 test("search history, run detail, job detail, leads and all jobs (after a run)", async ({ page }) => {
   await openApp(page);
   // A finished run is needed; the previous test may not have run first in isolation.
-  await page.goto("/run");
-  await page.getByRole("button", { name: "Run agent" }).click();
-  await page.getByRole("dialog", { name: "Start a run?" }).getByRole("button", { name: "Start run" }).click();
-  await expect(page.getByText("This run has finished")).toBeVisible({ timeout: 90_000 });
+  await runProfileViaApi(page);
   await page.getByRole("link", { name: "See every job and why it passed or failed" }).click();
   await expect(page).toHaveURL(/\/history\/[0-9a-f-]{36}$/);
 

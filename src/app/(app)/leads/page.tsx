@@ -28,7 +28,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">Qualified Leads</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Qualified Leads</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           Jobs that passed every rule and reached the profile&apos;s minimum AI score. Open a job to see the
           full assessment and why it qualified.

@@ -11,7 +11,7 @@ import { Dialog, DialogTrigger, SheetContent } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/http/client";
 import { cn } from "@/lib/ui/cn";
 import type { UserRole } from "@/types/domain";
-import { NAV_ITEMS } from "./nav";
+import { isNavItemActive, NAV_GROUPS, type NavItem } from "./nav";
 
 const ROLE_RANK: Record<UserRole, number> = { VIEWER: 1, OPERATOR: 2, ADMIN: 3 };
 
@@ -79,31 +79,46 @@ function Brand() {
 
 function Navigation({ role, onNavigate }: { role: UserRole; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((item) => !item.minRole || ROLE_RANK[role] >= ROLE_RANK[item.minRole]);
+  const allowed = (item: NavItem) => !item.minRole || ROLE_RANK[role] >= ROLE_RANK[item.minRole];
   return (
-    <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 py-3">
-      <ul className="flex flex-col gap-0.5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-control px-2.5 py-1.5 text-sm text-muted hover:bg-sunken hover:text-ink",
-                  active && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
-                )}
-              >
-                <Icon aria-hidden className="size-4" />
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
+      {NAV_GROUPS.map((group) => {
+        const items = group.items.filter(allowed);
+        if (items.length === 0) return null;
+        const headingId = group.label ? `nav-${group.label.toLowerCase()}` : undefined;
+        return (
+          <div key={group.label ?? "main"}>
+            {group.label && (
+              <p id={headingId} className="px-2.5 pb-1.5 text-xs font-medium text-muted">
+                {group.label}
+              </p>
+            )}
+            <ul className="flex flex-col gap-px" aria-labelledby={headingId}>
+              {items.map((item) => {
+                const Icon = item.icon;
+                const active = isNavItemActive(item, pathname);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative flex items-center gap-2.5 rounded-control px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-sunken hover:text-ink",
+                        active &&
+                          "bg-sunken font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent",
+                      )}
+                    >
+                      <Icon aria-hidden className={cn("size-4", active && "text-accent")} />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 }

@@ -22,7 +22,7 @@ export default async function DoNotContactPage() {
             Company Leads
           </Link>
         </p>
-        <h1 className="text-[28px] leading-tight font-semibold">Do-not-contact list</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Do-not-contact list</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">
           People and companies who should never be contacted: they are not looked up, shown, revealed or
           exported in any of your searches. Add anyone who asks to be removed. A domain blocks everyone at

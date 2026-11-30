@@ -117,7 +117,7 @@ export default async function IntegrationsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">Integrations</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Integrations</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           The services LeadPilot depends on. Results show the last connection test; nothing is checked until
           you select Test connection. Secrets are never shown.

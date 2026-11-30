@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2", "pino"],
+  // The Run Agent page was removed (Fetch jobs replaces it); run detail pages under /run/:id stay.
+  async redirects() {
+    return [{ source: "/run", destination: "/profiles", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

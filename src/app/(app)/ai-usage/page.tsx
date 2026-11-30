@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UsageTabs } from "@/components/layout/usage-tabs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -34,9 +35,10 @@ export default async function AiUsagePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-6">
+      <UsageTabs current="ai" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-semibold">AI Usage</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">AI Usage</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Every OpenAI call made while scoring jobs, including retries. Costs are{" "}
             <strong className="font-medium text-ink">estimates</strong> from token counts and list prices;

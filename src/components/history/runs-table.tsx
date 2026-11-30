@@ -187,7 +187,7 @@ export function RunsTable({
         defaultSort={{ key: "createdAt", dir: "desc" }}
         empty={
           <EmptyState title="No runs match these filters">
-            Clear the filters, or start a run from the Run Agent page.
+            Clear the filters, or use Fetch jobs on a search profile to start a new search.
           </EmptyState>
         }
       />

@@ -76,15 +76,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
             </Link>
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[28px] leading-tight font-semibold">{profile.name}</h1>
+            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">{profile.name}</h1>
             {profile.active && <Badge tone="success">Active</Badge>}
             {archived && <Badge>Archived</Badge>}
           </div>
           <p className="mt-1 text-sm text-muted">
-            Version {profile.currentVersion}.{" "}
-            <Link href={`/run?profileId=${profile.id}`} className="text-accent hover:underline">
-              Run this profile
-            </Link>
+            Version {profile.currentVersion}. Use Fetch jobs to search Upwork for this profile now.
           </p>
         </div>
         {canEdit && (
@@ -115,7 +112,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
             !canEdit
               ? "Your role can view profiles but not change them."
               : archived
-                ? "This profile is archived. Restore it to edit or run it."
+                ? "This profile is archived and can no longer be edited."
                 : undefined
           }
         />

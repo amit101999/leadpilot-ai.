@@ -38,7 +38,7 @@ export default async function CompanyRunPage({ params }: { params: Promise<{ id:
             {search.name}
           </Link>
         </p>
-        <h1 className="text-[28px] leading-tight font-semibold">Search run</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Search run</h1>
       </header>
       <RunProgress initial={initial} zeroHints={zeroResultHints(criteria)} />
     </div>

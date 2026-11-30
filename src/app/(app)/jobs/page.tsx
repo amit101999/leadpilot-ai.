@@ -24,7 +24,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-[28px] leading-tight font-semibold">All Jobs</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">All Jobs</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
           Every job the agent has discovered, including the ones that did not qualify, with the outcome of the
           latest run that checked it.

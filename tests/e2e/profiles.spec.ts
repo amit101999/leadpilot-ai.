@@ -102,22 +102,21 @@ test("asks before leaving with unsaved changes", async ({ page }) => {
   expect(page.url()).toBe(url);
 });
 
-test("duplicates, archives and restores a profile", async ({ page }) => {
+test("profile actions are reduced to Make active (no duplicate, archive or archived list)", async ({
+  page,
+}) => {
   await openApp(page);
-  const name = `E2E lifecycle ${randomUUID().slice(0, 6)}`;
+  const name = `E2E actions ${randomUUID().slice(0, 6)}`;
   await createProfile(page, name);
 
-  await page.getByRole("button", { name: "Duplicate" }).click();
-  await expect(page.getByRole("heading", { name: `${name} (copy)` })).toBeVisible();
+  const header = page.locator("main header");
+  await expect(header.getByRole("button", { name: "Duplicate" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Archive" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Make active" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Archive" }).click();
-  await page.getByRole("button", { name: "Archive profile" }).click();
-  await expect(page.getByText("This profile is archived.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save new version" })).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await expect(page.getByText("This profile is archived.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save new version" })).toBeVisible();
+  await page.goto("/profiles");
+  await expect(page.getByRole("link", { name: "Show archived profiles" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name })).toBeVisible();
 });
 
 test("shows the Fetch jobs button, off with a reason while the Claude routine is not set up", async ({

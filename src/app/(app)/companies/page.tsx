@@ -25,7 +25,7 @@ export default async function CompaniesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-semibold">Company Leads</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Company Leads</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Find companies on Apollo.io with your own categories, keywords and filters, check each one against
             your relevance rules, and export the results to Excel.

@@ -5,15 +5,9 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/ui/copy-button";
 import { DataTable, type PageMeta } from "@/components/table/data-table";
-import {
-  DateFilter,
-  ExportLink,
-  FilterBar,
-  NumberFilter,
-  SearchFilter,
-  SelectFilter,
-} from "@/components/table/filters";
-import { Badge, FitLevelBadge, StatusBadge, statusLabel } from "@/components/ui/badge";
+import { ExportLink, FilterBar, SearchFilter, SelectFilter } from "@/components/table/filters";
+import { Badge, StatusBadge, statusLabel } from "@/components/ui/badge";
+import { ScoreMeter } from "@/components/ui/score-meter";
 import { EmptyState } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
 import { isSafeLinkHref } from "@/lib/security/url";
@@ -129,15 +123,11 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
     header: "Lead score",
     meta: { sortKey: "score", align: "right" },
     cell: ({ row }) => (
-      <div className="flex flex-col items-end">
-        <span className="tabular font-semibold">
-          {row.original.score ?? "–"}
-          <span className="font-normal text-muted">/100</span>
-        </span>
-        <FitLevelBadge score={row.original.score} className="mt-1" />
+      <div className="flex flex-col items-end gap-1">
+        <ScoreMeter score={row.original.score} />
         {row.original.fitScore !== null && row.original.potentialScore !== null && (
-          <span className="tabular text-[12px] text-muted">
-            fit {row.original.fitScore} · potential {row.original.potentialScore}
+          <span className="text-xs whitespace-nowrap text-muted">
+            Fit {row.original.fitScore}, potential {row.original.potentialScore}
           </span>
         )}
       </div>
@@ -150,8 +140,11 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
       <div className="flex flex-col items-start gap-1">
         <StatusBadge status={row.original.tier ?? row.original.decision} />
         {row.original.potentialReasons.length > 0 && (
-          <span className="text-[12px] text-muted">
-            {row.original.potentialReasons.slice(0, 2).join(" · ")}
+          <span
+            className="line-clamp-1 max-w-48 text-xs text-muted"
+            title={row.original.potentialReasons.join(", ")}
+          >
+            {row.original.potentialReasons[0]}
           </span>
         )}
       </div>
@@ -164,9 +157,6 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <Time value={row.original.firstSeenAt} />
-        <div className="text-muted">
-          Checked <Time value={row.original.evaluatedAt} />
-        </div>
       </div>
     ),
   },
@@ -177,13 +167,12 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
       row.original.notificationStatus ? (
         <StatusBadge status={row.original.notificationStatus} />
       ) : (
-        <span className="text-muted">Not sent</span>
+        <span className="whitespace-nowrap text-muted">Not sent</span>
       ),
   },
 ];
 
 const DECISIONS = ["NEEDS_REVIEW", "REJECTED", "AI_ERROR"];
-const ALERT_STATUSES = ["NONE", "SENT", "FAILED_PERMANENT", "FAILED_RETRYABLE", "UNCERTAIN"];
 
 export function LeadsTable({
   rows,
@@ -198,23 +187,7 @@ export function LeadsTable({
 }) {
   return (
     <>
-      <FilterBar
-        filterKeys={[
-          "search",
-          "profileId",
-          "decision",
-          "budgetMin",
-          "budgetMax",
-          "scoreMin",
-          "scoreMax",
-          "fitLevel",
-          "skill",
-          "paymentVerified",
-          "discoveredFrom",
-          "discoveredTo",
-          "notificationStatus",
-        ]}
-      >
+      <FilterBar filterKeys={["search", "profileId", "decision", "fitLevel", "skill"]}>
         <SearchFilter param="search" label="Search" placeholder="Job title or source ID" />
         <SelectFilter param="profileId" label="Profile" options={profiles} allLabel="All profiles" />
         <SelectFilter
@@ -227,8 +200,6 @@ export function LeadsTable({
           ]}
         />
         <SearchFilter param="skill" label="Skill" placeholder="e.g. React" />
-        <NumberFilter param="budgetMin" label="Min. budget" min={0} max={10_000_000} />
-        <NumberFilter param="budgetMax" label="Max. budget" min={0} max={10_000_000} />
         <SelectFilter
           param="fitLevel"
           label="Fit level"
@@ -241,29 +212,6 @@ export function LeadsTable({
             { value: "BAD", label: "Bad (0-24)" },
           ]}
         />
-        <NumberFilter param="scoreMin" label="Min. score" min={0} max={100} />
-        <NumberFilter param="scoreMax" label="Max. score" min={0} max={100} />
-        <SelectFilter
-          param="paymentVerified"
-          label="Payment"
-          allLabel="Any"
-          options={[
-            { value: "true", label: "Verified" },
-            { value: "false", label: "Not verified" },
-            { value: "unknown", label: "Unknown" },
-          ]}
-        />
-        <SelectFilter
-          param="notificationStatus"
-          label="Alert"
-          allLabel="Any"
-          options={ALERT_STATUSES.map((s) => ({
-            value: s,
-            label: s === "NONE" ? "Not sent" : statusLabel(s),
-          }))}
-        />
-        <DateFilter param="discoveredFrom" label="Found from" />
-        <DateFilter param="discoveredTo" label="Found to" />
         <div className="ml-auto self-end">
           <ExportLink href={exportUrl} />
         </div>
