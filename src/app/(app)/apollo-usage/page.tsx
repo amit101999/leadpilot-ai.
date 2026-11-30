@@ -87,7 +87,7 @@ export default async function ApolloUsagePage({ searchParams }: { searchParams: 
   const maxDaily = Math.max(1, ...data.daily.map((d) => d.credits));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <UsageTabs current="apollo" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -127,7 +127,7 @@ export default async function ApolloUsagePage({ searchParams }: { searchParams: 
         </p>
       ))}
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel
           id="balance"
           title="Credit balance (Apollo account)"
@@ -249,7 +249,7 @@ export default async function ApolloUsagePage({ searchParams }: { searchParams: 
         )}
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel id="by-endpoint" title="By endpoint">
           {data.byEndpoint.length === 0 ? (
             <EmptyState title="No Apollo calls in this period" />

@@ -34,7 +34,7 @@ export default async function AiUsagePage({ searchParams }: { searchParams: Prom
   const aiConfig = getProviders().ai.checkConfiguration();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <UsageTabs current="ai" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -125,7 +125,7 @@ export default async function AiUsagePage({ searchParams }: { searchParams: Prom
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel id="by-model" title="By model">
           {data.byModel.length === 0 ? (
             <EmptyState title="No AI calls in this period" />

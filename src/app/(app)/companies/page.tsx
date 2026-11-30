@@ -22,7 +22,7 @@ export default async function CompaniesPage() {
   const apollo = getProviders().companies.checkConfiguration();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Company Leads</h1>

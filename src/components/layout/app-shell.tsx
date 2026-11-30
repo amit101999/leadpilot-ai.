@@ -55,7 +55,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           <span className="text-sm font-semibold">LeadPilot AI</span>
         </div>
 
-        <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 lg:px-8">
+        <main id="main" className="w-full min-w-0 flex-1 px-4 py-5 lg:px-6">
           {children}
         </main>
       </div>

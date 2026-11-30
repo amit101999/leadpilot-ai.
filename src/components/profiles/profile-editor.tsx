@@ -168,7 +168,10 @@ export function ProfileEditor({
   const emailOptions = recipients;
 
   const section = (children: ReactNode) => (
-    <div className="grid gap-5 px-4 py-5 lg:max-w-3xl">{children}</div>
+    // Two columns on wide screens: single fields pair up; checkboxes, fieldsets and field groups span both columns.
+    <div className="grid items-start gap-4 px-4 py-4 lg:grid-cols-2 lg:[&>div.grid]:col-span-2 lg:[&>fieldset]:col-span-2 lg:[&>label]:col-span-2">
+      {children}
+    </div>
   );
 
   const tabs = [

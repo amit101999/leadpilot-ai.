@@ -189,14 +189,14 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         : formatMoney(job.budgetAmount, job.currency);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <p className="text-sm text-muted">
           <Link href="/jobs" className="hover:text-ink hover:underline">
             All Jobs
           </Link>
         </p>
-        <h1 className="max-w-3xl text-2xl leading-tight font-semibold">{job.title}</h1>
+        <h1 className="text-2xl leading-tight font-semibold">{job.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
           <span>
             {job.source}, {job.sourceJobId}
@@ -222,7 +222,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         </div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <Panel
           id="facts"
           title="Job facts"
@@ -271,7 +271,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       </div>
 
       {fromUpworkSync && (
-        <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+        <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
           <Panel
             id="posting"
             title="Posting details"
@@ -478,7 +478,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         )}
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel id="runs" title="Runs that checked this job">
           <ul className="divide-y divide-line">
             {runs.map((run) => (

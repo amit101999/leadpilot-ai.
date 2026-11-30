@@ -53,7 +53,7 @@ export default async function ProfilesPage() {
   const canEdit = hasRole(actor, "OPERATOR");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">Search Profiles</h1>
@@ -93,7 +93,7 @@ export default async function ProfilesPage() {
               return (
                 <li
                   key={profile.id}
-                  className="flex flex-col gap-3 px-4 py-4 lg:flex-row lg:items-start lg:justify-between"
+                  className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-start lg:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

@@ -92,7 +92,7 @@ export function DataTable<T>({
                       scope="col"
                       aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
                       className={cn(
-                        "px-4 py-2.5 font-medium whitespace-nowrap",
+                        "px-3 py-2 font-medium whitespace-nowrap",
                         colMeta?.align === "right" && "text-right",
                         colMeta?.className,
                       )}
@@ -138,7 +138,7 @@ export function DataTable<T>({
                     <td
                       key={cell.id}
                       className={cn(
-                        "px-4 py-2.5 align-top",
+                        "px-3 py-2 align-top",
                         colMeta?.align === "right" && "text-right",
                         colMeta?.className,
                       )}

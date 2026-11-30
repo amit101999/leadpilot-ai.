@@ -21,7 +21,7 @@ export default async function NewProfilePage() {
   const configuration = defaultProfileConfig(null);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <p className="text-sm text-muted">
           <Link href="/profiles" className="hover:text-ink hover:underline">
