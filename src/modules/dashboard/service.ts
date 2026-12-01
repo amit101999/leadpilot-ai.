@@ -59,7 +59,7 @@ export async function getDashboard(db: Database, actor: Actor, providers: Provid
     left join (${runs}) r on (r.created_at at time zone 'utc')::date = d::date
     group by d order by d`);
 
-  const recentRuns = await listRuns(db, actor, { page: 1, pageSize: 10, offset: 0 });
+  const latestRuns = await listRuns(db, actor, { page: 1, pageSize: 1, offset: 0 });
   const recentLeads = await listLeads(db, actor, {
     offset: 0,
     pageSize: 5,
@@ -82,7 +82,7 @@ export async function getDashboard(db: Database, actor: Actor, providers: Provid
       notificationsFailed: num(notes, "failed"),
       activeProfiles: await countActiveProfiles(db, actor),
     },
-    latestRun: recentRuns.items[0] ?? null,
+    latestRun: latestRuns.items[0] ?? null,
     latestSuccessfulRun: latestSuccess
       ? {
           id: latestSuccess.id as string,
@@ -99,7 +99,6 @@ export async function getDashboard(db: Database, actor: Actor, providers: Provid
       createdAt: r.created_at as Date,
       finishedAt: r.finished_at as Date | null,
     })),
-    recentRuns: recentRuns.items,
     recentLeads: recentLeads.items,
     daily: series.map((r) => ({
       day: r.day as string,

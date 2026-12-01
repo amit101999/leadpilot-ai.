@@ -13,7 +13,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/database/client";
 import { AppError } from "@/lib/http/errors";
 import { isSafeLinkHref } from "@/lib/security/url";
-import { formatMoney, shortId } from "@/lib/ui/format";
+import { formatMoney } from "@/lib/ui/format";
 import { uuidParam } from "@/lib/validation/common";
 import { getJobDetail } from "@/modules/jobs/queries";
 
@@ -66,13 +66,7 @@ const qualificationLabel = (key: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 interface RunJob {
-  runId: string;
   processingStatus: string;
-  rejectionReasons: string[];
-  notificationNote: string | null;
-  runCreatedAt: Date;
-  runStatus: string;
-  profileName: string;
 }
 interface DimensionDetail {
   evidence: string[];
@@ -110,25 +104,6 @@ interface Qualification {
   error: string | null;
   evaluatedAt: Date;
 }
-interface NotificationRow {
-  id: string;
-  runId: string;
-  status: string;
-  attempts: number;
-  messagePreview: string;
-  sentAt: Date | null;
-  lastError: string | null;
-  recipientLabel: string;
-}
-interface Attempt {
-  notificationId: string;
-  attemptNumber: number;
-  outcome: string;
-  httpStatus: number | null;
-  error: string | null;
-  manual: boolean;
-  startedAt: Date;
-}
 
 const DIMENSION_LABELS: Record<string, string> = {
   skill_alignment: "Skill alignment",
@@ -138,12 +113,6 @@ const DIMENSION_LABELS: Record<string, string> = {
   overall_relevance: "Overall relevance",
 };
 
-const OUTCOME_LABEL: Record<string, string> = {
-  PASS: "Pass",
-  FAIL: "Fail",
-  UNKNOWN: "Unknown",
-  NOT_APPLICABLE: "Not applicable",
-};
 const SEVERITY_TONE: Record<string, BadgeTone> = { LOW: "neutral", MEDIUM: "warning", HIGH: "danger" };
 
 export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -157,13 +126,10 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   }
-  // Rows come from raw SQL (camel-cased); these shapes mirror the jobs, run_jobs, qualifications,
-  // notifications and notification_attempts tables.
+  // Rows come from raw SQL (camel-cased); these shapes mirror the jobs, run_jobs and qualifications tables.
   const job = detail.job as unknown as Job;
   const runs = detail.runs as unknown as RunJob[];
   const qualifications = detail.qualifications as unknown as Qualification[];
-  const notifications = detail.notifications as unknown as NotificationRow[];
-  const attempts = detail.attempts as unknown as Attempt[];
   const latestRun = runs[0];
   const latest = qualifications[0];
 
@@ -434,72 +400,6 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           </div>
         )}
       </Panel>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel id="runs" title="Runs that checked this job">
-          <ul className="divide-y divide-line">
-            {runs.map((run) => (
-              <li key={run.runId} className="flex items-start justify-between gap-4 px-4 py-2.5 text-[13px]">
-                <div className="min-w-0">
-                  <Link href={`/history/${run.runId}`} className="font-medium text-accent hover:underline">
-                    Run {shortId(run.runId)}
-                  </Link>
-                  <span className="text-muted">
-                    , {run.profileName}, <Time value={run.runCreatedAt} />
-                  </span>
-                  {run.rejectionReasons.length > 0 && (
-                    <p className="text-muted">{run.rejectionReasons.join("; ")}</p>
-                  )}
-                  {run.notificationNote && <p className="text-muted">Alert: {run.notificationNote}</p>}
-                </div>
-                <StatusBadge status={run.processingStatus} />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-
-        <Panel id="alerts" title="Alerts" description="Sent means the mail server accepted the e-mail.">
-          {notifications.length === 0 ? (
-            <EmptyState title="No alert for this job" />
-          ) : (
-            <ul className="divide-y divide-line">
-              {notifications.map((n) => (
-                <li key={n.id} className="flex flex-col gap-1 px-4 py-3 text-[13px]">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="font-medium">To {n.recipientLabel}</span>
-                    <StatusBadge status={n.status} />
-                  </div>
-                  <p className="text-muted">
-                    {n.attempts} {n.attempts === 1 ? "attempt" : "attempts"}
-                    {n.sentAt && (
-                      <>
-                        , sent <Time value={n.sentAt} />
-                      </>
-                    )}
-                  </p>
-                  {n.lastError && <p className="text-danger">{n.lastError}</p>}
-                  <ol className="mt-1 list-decimal pl-5 text-muted">
-                    {attempts
-                      .filter((a) => a.notificationId === n.id)
-                      .map((a) => (
-                        <li key={a.attemptNumber}>
-                          <Time value={a.startedAt} /> {a.manual ? "manual retry" : "automatic"}:{" "}
-                          {OUTCOME_LABEL[a.outcome] ?? a.outcome.replace(/_/g, " ").toLowerCase()}
-                          {a.httpStatus ? ` (HTTP ${a.httpStatus})` : ""}
-                          {a.error ? `, ${a.error}` : ""}
-                        </li>
-                      ))}
-                  </ol>
-                  <details>
-                    <summary className="cursor-pointer text-muted hover:text-ink">Message preview</summary>
-                    <p className="mt-1 whitespace-pre-wrap">{n.messagePreview}</p>
-                  </details>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
     </div>
   );
 }

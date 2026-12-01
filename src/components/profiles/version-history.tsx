@@ -23,16 +23,22 @@ export interface VersionEntry {
   configuration: unknown;
 }
 
-/** Version list, newest first. Restoring saves the old settings as a new version; history is never rewritten. */
+/**
+ * Version list, newest first. Restoring saves the old settings as a new version; history is never rewritten.
+ * Rendered inside the profile editor's form, so every button here is type="button".
+ */
 export function VersionHistory({
   profileId,
   currentVersion,
   versions,
+  olderHidden = 0,
   canRestore,
 }: {
   profileId: string;
   currentVersion: number;
   versions: VersionEntry[];
+  /** How many older versions exist but are not listed. */
+  olderHidden?: number;
   canRestore: boolean;
 }) {
   const router = useRouter();
@@ -74,7 +80,19 @@ export function VersionHistory({
   }
 
   return (
-    <>
+    <section aria-labelledby="versions-heading" className="rounded-control border border-line">
+      <div className="border-b border-line px-4 py-3">
+        <h3 id="versions-heading" className="text-sm font-medium">
+          Versions · current version {currentVersion}
+        </h3>
+        <p className="text-[13px] text-muted">
+          {canRestore && versions.length > 1
+            ? "Restore any of the last 5 versions. Restoring saves its settings as a new version."
+            : "The current version and up to 5 before it."}
+          {olderHidden > 0 &&
+            ` ${olderHidden} older ${olderHidden === 1 ? "version is" : "versions are"} kept but not shown.`}
+        </p>
+      </div>
       <ol className="divide-y divide-line">
         {versions.map((version) => (
           <li key={version.id} className="px-4 py-3">
@@ -91,7 +109,7 @@ export function VersionHistory({
                 </p>
               </div>
               {canRestore && version.versionNumber !== currentVersion && (
-                <Button variant="secondary" size="sm" onClick={() => setTarget(version)}>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setTarget(version)}>
                   Restore this version
                 </Button>
               )}
@@ -126,16 +144,16 @@ export function VersionHistory({
         >
           <div className="flex justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="secondary" disabled={busy}>
+              <Button type="button" variant="secondary" disabled={busy}>
                 Cancel
               </Button>
             </DialogClose>
-            <Button onClick={restore} disabled={busy}>
+            <Button type="button" onClick={restore} disabled={busy}>
               {busy ? "Restoring…" : "Restore as a new version"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
-    </>
+    </section>
   );
 }

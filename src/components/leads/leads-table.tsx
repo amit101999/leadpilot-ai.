@@ -22,7 +22,6 @@ export interface LeadRow {
   budgetMax: string | null;
   currency: string | null;
   paymentVerified: boolean | null;
-  skillMatches: string[];
   firstSeenAt: Date | string | null;
   evaluatedAt: Date | string | null;
   runId: string;
@@ -32,6 +31,7 @@ export interface LeadRow {
   fitScore: number | null;
   potentialScore: number | null;
   potentialReasons: string[];
+  decisionReasons: string[];
   decision: string;
   notificationStatus: string | null;
 }
@@ -41,6 +41,16 @@ const PAYMENT: Record<string, { tone: "success" | "danger" | "neutral"; label: s
   false: { tone: "danger", label: "Not verified" },
   null: { tone: "neutral", label: "Unknown" },
 };
+
+/** Hover text for the Status badge: the stored decision reason, or what the tier means. */
+function statusExplanation(lead: LeadRow): string | undefined {
+  if (lead.decisionReasons[0]) return lead.decisionReasons[0];
+  if (lead.tier === "HOT")
+    return "Hot lead: the score is at or above the profile's AI min score, so an alert is sent.";
+  if (lead.tier === "WARM")
+    return "Warm lead: the score is just below the profile's AI min score; kept, no alert.";
+  return undefined;
+}
 
 const columns: ColumnDef<LeadRow, unknown>[] = [
   {
@@ -59,7 +69,9 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
             </Link>
           </div>
           <div className="mt-0.5 flex items-center gap-2 text-muted">
-            <span className="truncate">{lead.profileName}</span>
+            <Badge tone="info" className="max-w-56 truncate" title={lead.profileName}>
+              {lead.profileName}
+            </Badge>
             {isSafeLinkHref(lead.jobUrl) && (
               <>
                 <a
@@ -98,19 +110,6 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
     ),
   },
   {
-    id: "skills",
-    header: "Skills matched",
-    cell: ({ row }) => (
-      <div className="flex max-w-56 flex-wrap gap-1">
-        {row.original.skillMatches.length ? (
-          row.original.skillMatches.slice(0, 4).map((s) => <Badge key={s}>{s}</Badge>)
-        ) : (
-          <span className="text-muted">–</span>
-        )}
-      </div>
-    ),
-  },
-  {
     id: "payment",
     header: "Payment",
     cell: ({ row }) => {
@@ -138,7 +137,9 @@ const columns: ColumnDef<LeadRow, unknown>[] = [
     header: "Status",
     cell: ({ row }) => (
       <div className="flex flex-col items-start gap-1">
-        <StatusBadge status={row.original.tier ?? row.original.decision} />
+        <span title={statusExplanation(row.original)} className="cursor-help">
+          <StatusBadge status={row.original.tier ?? row.original.decision} />
+        </span>
         {row.original.potentialReasons.length > 0 && (
           <span
             className="line-clamp-1 max-w-48 text-xs text-muted"

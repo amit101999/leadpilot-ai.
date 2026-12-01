@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ApiError, apiFetch } from "@/lib/http/client";
 
 const MIN = 12;
@@ -69,9 +70,8 @@ export function ChangePasswordForm() {
       className="grid max-w-md gap-4 px-4 py-4"
     >
       <Field id="current-password" label="Current password" error={errors.currentPassword?.message}>
-        <Input
+        <PasswordInput
           id="current-password"
-          type="password"
           autoComplete="current-password"
           aria-invalid={Boolean(errors.currentPassword)}
           {...register("currentPassword")}
@@ -83,18 +83,16 @@ export function ChangePasswordForm() {
         hint={`At least ${MIN} characters. Your other sessions will be signed out.`}
         error={errors.newPassword?.message}
       >
-        <Input
+        <PasswordInput
           id="new-password"
-          type="password"
           autoComplete="new-password"
           aria-invalid={Boolean(errors.newPassword)}
           {...register("newPassword")}
         />
       </Field>
       <Field id="confirm-password" label="Repeat the new password" error={errors.confirmPassword?.message}>
-        <Input
+        <PasswordInput
           id="confirm-password"
-          type="password"
           autoComplete="new-password"
           aria-invalid={Boolean(errors.confirmPassword)}
           {...register("confirmPassword")}

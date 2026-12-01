@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RunJobsTabs, type RunJob } from "@/components/history/run-jobs-tabs";
-import { ProfileSummary } from "@/components/profiles/profile-summary";
 import { FunnelRail } from "@/components/runs/funnel-rail";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -22,6 +21,7 @@ import { RUN_TRANSITIONS } from "@/modules/runs/transitions";
 
 export const metadata: Metadata = { title: "Run details" };
 
+/** Readable stage names for the error summary. */
 const STAGE_LABELS: Record<string, string> = {
   SOURCE_CHECK: "Check job source access",
   DISCOVERY: "Find jobs",
@@ -189,65 +189,6 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
             </table>
           </div>
         )}
-      </Panel>
-
-      <Panel id="stages" title="Stages">
-        <ol className="divide-y divide-line">
-          {run.stages.map((stage) => (
-            <li
-              key={stage.stage}
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px]"
-            >
-              <span className="font-medium">{STAGE_LABELS[stage.stage] ?? stage.stage}</span>
-              <span className="flex items-center gap-3 text-muted">
-                {stage.startedAt && (
-                  <span>
-                    <Time value={stage.startedAt} />
-                    {stage.finishedAt &&
-                      ` (${formatDuration(stage.finishedAt.getTime() - stage.startedAt.getTime())})`}
-                  </span>
-                )}
-                {stage.attempts > 1 && <span>{stage.attempts} attempts</span>}
-                {stage.error && <span className="text-danger">{stage.error}</span>}
-                <StatusBadge status={stage.status} />
-              </span>
-            </li>
-          ))}
-        </ol>
-      </Panel>
-
-      <Panel
-        id="snapshot"
-        title="Settings used by this run"
-        description="Frozen when the run started. Later edits to the profile do not change this record."
-      >
-        {snapshot.success ? (
-          <>
-            <ProfileSummary config={snapshot.data.configuration} detailed />
-            <dl className="grid gap-x-8 gap-y-3 border-t border-line px-4 py-4 text-sm sm:grid-cols-[220px_1fr]">
-              <dt className="text-muted">Job source</dt>
-              <dd>{snapshot.data.providers.jobSource}</dd>
-              <dt className="text-muted">AI model</dt>
-              <dd>
-                {snapshot.data.providers.ai}: {snapshot.data.providers.aiModel}
-              </dd>
-              <dt className="text-muted">Prompt and rubric</dt>
-              <dd>
-                Prompt {snapshot.data.promptVersion}, rubric {snapshot.data.rubricVersion}
-              </dd>
-            </dl>
-          </>
-        ) : (
-          <p className="px-4 py-4 text-sm text-warning">
-            This run&apos;s stored settings use a format this version cannot read. The raw record is below.
-          </p>
-        )}
-        <details className="border-t border-line px-4 py-3 text-[13px]">
-          <summary className="cursor-pointer text-muted hover:text-ink">Show raw configuration</summary>
-          <pre className="mt-2 max-h-96 overflow-auto rounded-control bg-sunken p-3 text-xs">
-            {JSON.stringify(run.configurationSnapshot, null, 2)}
-          </pre>
-        </details>
       </Panel>
     </div>
   );

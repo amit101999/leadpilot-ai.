@@ -23,6 +23,9 @@ import { getProviders } from "@/modules/providers";
 
 export const metadata: Metadata = { title: "Search profile" };
 
+/** The current version plus the 5 before it can be viewed and restored; older ones stay in the database. */
+const VERSIONS_SHOWN = 6;
+
 export default async function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { actor } = await requireUser();
   const parsed = uuidParam.safeParse((await params).id);
@@ -80,9 +83,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
             {profile.active && <Badge tone="success">Active</Badge>}
             {archived && <Badge>Archived</Badge>}
           </div>
-          <p className="mt-1 text-sm text-muted">
-            Version {profile.currentVersion}. Use Fetch jobs to search Upwork for this profile now.
-          </p>
+          <p className="mt-1 text-sm text-muted">Use Fetch jobs to search Upwork for this profile now.</p>
         </div>
         {canEdit && (
           <div className="flex flex-col items-end gap-2">
@@ -107,6 +108,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
             configuration: parseStoredConfig(profile.configuration),
           }}
           recipients={toRecipientOptions(recipientViews)}
+          versionHistory={
+            <VersionHistory
+              profileId={profile.id}
+              currentVersion={profile.currentVersion}
+              versions={versions.slice(0, VERSIONS_SHOWN)}
+              olderHidden={Math.max(0, versions.length - VERSIONS_SHOWN)}
+              canRestore={canEdit && !archived}
+            />
+          }
           readOnly={!canEdit || archived}
           readOnlyReason={
             !canEdit
@@ -115,19 +125,6 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
                 ? "This profile is archived and can no longer be edited."
                 : undefined
           }
-        />
-      </Panel>
-
-      <Panel
-        id="versions"
-        title="Version history"
-        description="Every saved version, with what changed from the one before it."
-      >
-        <VersionHistory
-          profileId={profile.id}
-          currentVersion={profile.currentVersion}
-          versions={versions}
-          canRestore={canEdit && !archived}
         />
       </Panel>
     </div>

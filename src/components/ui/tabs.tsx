@@ -48,7 +48,7 @@ export function Tabs({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-line px-2"
+        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line px-2"
       >
         {items.map((item, index) => {
           const selected = item.key === active;

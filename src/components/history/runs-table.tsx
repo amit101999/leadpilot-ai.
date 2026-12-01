@@ -14,7 +14,7 @@ import {
 import { StatusBadge, statusLabel } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
-import { formatCount, formatDuration, shortId } from "@/lib/ui/format";
+import { formatCount, shortId } from "@/lib/ui/format";
 
 export interface RunRow {
   id: string;
@@ -29,7 +29,6 @@ export interface RunRow {
   rejectedCount: number;
   notifiedCount: number;
   failedNotificationCount: number;
-  durationMs: number | null;
 }
 
 const RUN_STATUSES = [
@@ -119,12 +118,6 @@ const columns: ColumnDef<RunRow, unknown>[] = [
       </span>
     ),
   },
-  {
-    id: "duration",
-    header: "Duration",
-    meta: { align: "right" },
-    cell: ({ row }) => <span className="tabular">{formatDuration(row.original.durationMs)}</span>,
-  },
 ];
 
 export function RunsTable({
@@ -140,18 +133,7 @@ export function RunsTable({
 }) {
   return (
     <>
-      <FilterBar
-        filterKeys={[
-          "search",
-          "profileId",
-          "status",
-          "from",
-          "to",
-          "minQualified",
-          "failedOnly",
-          "notificationFailures",
-        ]}
-      >
+      <FilterBar filterKeys={["search", "profileId", "status", "from", "to", "minQualified"]}>
         <SearchFilter param="search" label="Search" placeholder="Run ID or profile" />
         <SelectFilter param="profileId" label="Profile" options={profiles} allLabel="All profiles" />
         <SelectFilter
@@ -163,18 +145,6 @@ export function RunsTable({
         <DateFilter param="from" label="From" />
         <DateFilter param="to" label="To" />
         <NumberFilter param="minQualified" label="Min. qualified" min={0} max={100000} />
-        <SelectFilter
-          param="failedOnly"
-          label="Problems"
-          options={[{ value: "true", label: "Failed, blocked or with errors" }]}
-          allLabel="All runs"
-        />
-        <SelectFilter
-          param="notificationFailures"
-          label="Alerts"
-          options={[{ value: "true", label: "Runs with failed alerts" }]}
-          allLabel="All runs"
-        />
         <div className="ml-auto self-end">
           <ExportLink href={exportUrl} />
         </div>
