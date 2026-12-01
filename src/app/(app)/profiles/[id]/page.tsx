@@ -89,7 +89,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
             <ProfileActions
               profile={{ id: profile.id, name: profile.name, active: profile.active, archived }}
             />
-            <FetchJobsButton profileId={profile.id} initial={fetchState} />
+            <FetchJobsButton profileId={profile.id} initial={fetchState} align="end" />
           </div>
         )}
       </header>
