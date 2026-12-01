@@ -10,39 +10,41 @@ Last updated: 2026-12-01
 
 Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 
-| Phase                    | Scope                                                                         | Status                                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Baseline                 | Pre-existing backend core committed                                           | ✅ Done (`703761f`)                                                                                          |
-| A. Foundation            | Seed, `.env.example`, page auth proxy, CSRF check                             | ✅ Merged to `main` (`ab4b7e1`); seed verified during B1                                                     |
-| B1. API routes (part 1)  | Auth, health, profiles, recipients, runs, jobs, leads                         | ✅ Merged to `main` (`0bed021`); Turbopack build verified on main                                            |
-| B2. API routes (part 2)  | Notifications, integrations, dashboard, exports, audit, n8n, webhook          | ✅ Merged to `main` (`41e8d95`); Turbopack build verified on main                                            |
-| C1. UI (part 1)          | Design system, app shell, login, Dashboard, Run Agent                         | ✅ Merged to `main` (`71a0b50`); Turbopack build verified on main                                            |
-| C2. UI (part 2)          | Search History and run detail, Qualified Leads, All Jobs                      | ✅ Merged to `main` (`d742e0a`); Turbopack build verified on main                                            |
-| C3a. UI (part 3a)        | Search Profiles list, editor, version history                                 | ✅ Merged to `main` (fast-forward, `e650286` + docs `a82ddab`)                                               |
-| C3b. UI (part 3b)        | Notifications, Integrations, Settings (incl. change password), Audit Logs     | ✅ Merged to `main` (fast-forward `a82ddab` → `727c19b`, 2026-10-15); `d18e5f8` + docs `3730daf`             |
-| D. n8n                   | Run workflow calling the app's internal step API, lease-safe `/fail`          | ✅ Merged to `main` (same fast-forward); `9cf72ad`                                                           |
-| E. Infrastructure        | Dockerfile, docker-compose, Caddy, backups                                    | ✅ Merged to `main` (same fast-forward); `62d69cc` + `7e34456`                                               |
-| F. Tests                 | Integration and e2e suites, 17 acceptance scenarios                           | ✅ Merged to `main` (same fast-forward); `b806b52` + docs `727c19b`                                          |
-| G. Docs and final review | README, `docs/*.md`, full verification                                        | ✅ On `main` (`9b7b102` + PROGRESS `f492a9b`)                                                                |
-| H. Upwork sync           | Upwork sync via Claude + Upwork MCP, import API, e-mail alerts                | ✅ On `main` (`main` is at `fe3500c`, which contains `05b064a`); e2e 19/19 and build passed                  |
-| Cloudflare Tunnel        | `docker-compose.cloudflare.yml`, `deploy/Caddyfile.cloudflare`                | ✅ On `main` (`ae68cdf`, 2026-11-11); no real tunnel yet                                                     |
-| WhatsApp removal         | E-mail is the only alert channel                                              | ✅ On `main` (`7ad2c19`, 2026-11-14); all checks pass, e2e 19/19                                             |
-| CI/CD                    | GitHub Actions checks + auto-deploy over Cloudflare Tunnel                    | 🟡 `a6f76ba` + review fixes `b3191c0` on `ci-cd` (2026-11-14), not pushed or merged; never run on GitHub     |
-| Production data          | First search profile created in production (no code change)                   | ✅ 2026-11-17; hourly sync for it not yet verified                                                           |
-| Codebase cleanup         | Dead-code removal, worktree and branch housekeeping                           | 🟡 `0e7b6cd` on `chore/codebase-cleanup` (2026-11-17), not pushed or merged; all checks pass                 |
-| Rich job data            | `clients` table, posting details, AI prompt v2, client card on job page       | 🟡 `bfaae80` on `feat/rich-job-data` (2026-11-17, from cleanup branch), not pushed or merged; e2e not run    |
-| Sync windows + schedule  | Per-profile scan windows, no re-scanning, 1/2/4 h schedule panel in UI        | 🟡 `6b8845b` on `feat/sync-schedule` (2026-11-19, from rich-data branch), not pushed or merged; e2e not run  |
-| Scheduler + active       | App-wide sync scheduler, one active profile per user (replaces default)       | 🟡 `6e0f0d5` on `feat/scheduler-active-profile` (2026-11-21), not pushed or merged; e2e not run              |
-| Hunting checklist rules  | Competition and hire-rate hard rules, priority-country score bonus            | 🟡 `44d1079` on `feat/hunting-rules` (2026-11-21), not pushed or merged; e2e not run                         |
-| Cleanup Phase A          | Remove n8n, self-hosting, Upwork API stub, PC sync, WhatsApp; fakes test-only | 🟡 `bf21b44`..`6c96f4c` on `chore/cleanup-and-review` (2026-11-21, from hunting-rules), not pushed or merged |
-| Cleanup Phase B          | Area-by-area review fixes (areas 1-8)                                         | 🟡 `13da365`..`2d499af` on `chore/cleanup-and-review` (2026-11-21), not pushed or merged; all checks pass    |
-| Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | ✅ On `main` (`e1c1425`, merge `2f01700`, 2026-11-29); deploy not confirmed                                  |
-| Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | ✅ On `main` (`1f896e9`, merge `6aa7f46`, 2026-11-29); all checks pass; deploy not confirmed                 |
-| Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | ✅ 2026-11-29; created; Fetch jobs smoke test passed on Full Stack after `b667a94` deploy (run `8345cdad`)   |
-| Job page + profiles UI   | Remove Rule checks panel from job page; right-align profile actions           | ✅ On `main` (`9fcaa30`, `37f180d`, merge `dda55eb`, 2026-12-01); pushed; deploy not confirmed               |
-| Local testing removal    | All tests, Vitest, Playwright, local Postgres, seed; CI without tests         | ✅ On `main` (`a3c99d5`, merge `933d999`, 2026-11-30); deploy not confirmed                                  |
-| Test-hook leftovers      | `isMock` flags, MOCK state in TS, NODE_ENV "test", mock job-link host         | ✅ On `main` (`61b1487`, merge `f3ba4f9`, 2026-12-01); pushed; all checks pass; deploy not confirmed         |
-| UI cleanup               | Simpler Dashboard, Leads, job, profile editor and history pages; password eye | ✅ On `main` (`7773b09`, merge `2b23ef7`, 2026-12-01); pushed; all checks pass; deploy not confirmed         |
+| Phase                    | Scope                                                                         | Status                                                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baseline                 | Pre-existing backend core committed                                           | ✅ Done (`703761f`)                                                                                                                                     |
+| A. Foundation            | Seed, `.env.example`, page auth proxy, CSRF check                             | ✅ Merged to `main` (`ab4b7e1`); seed verified during B1                                                                                                |
+| B1. API routes (part 1)  | Auth, health, profiles, recipients, runs, jobs, leads                         | ✅ Merged to `main` (`0bed021`); Turbopack build verified on main                                                                                       |
+| B2. API routes (part 2)  | Notifications, integrations, dashboard, exports, audit, n8n, webhook          | ✅ Merged to `main` (`41e8d95`); Turbopack build verified on main                                                                                       |
+| C1. UI (part 1)          | Design system, app shell, login, Dashboard, Run Agent                         | ✅ Merged to `main` (`71a0b50`); Turbopack build verified on main                                                                                       |
+| C2. UI (part 2)          | Search History and run detail, Qualified Leads, All Jobs                      | ✅ Merged to `main` (`d742e0a`); Turbopack build verified on main                                                                                       |
+| C3a. UI (part 3a)        | Search Profiles list, editor, version history                                 | ✅ Merged to `main` (fast-forward, `e650286` + docs `a82ddab`)                                                                                          |
+| C3b. UI (part 3b)        | Notifications, Integrations, Settings (incl. change password), Audit Logs     | ✅ Merged to `main` (fast-forward `a82ddab` → `727c19b`, 2026-10-15); `d18e5f8` + docs `3730daf`                                                        |
+| D. n8n                   | Run workflow calling the app's internal step API, lease-safe `/fail`          | ✅ Merged to `main` (same fast-forward); `9cf72ad`                                                                                                      |
+| E. Infrastructure        | Dockerfile, docker-compose, Caddy, backups                                    | ✅ Merged to `main` (same fast-forward); `62d69cc` + `7e34456`                                                                                          |
+| F. Tests                 | Integration and e2e suites, 17 acceptance scenarios                           | ✅ Merged to `main` (same fast-forward); `b806b52` + docs `727c19b`                                                                                     |
+| G. Docs and final review | README, `docs/*.md`, full verification                                        | ✅ On `main` (`9b7b102` + PROGRESS `f492a9b`)                                                                                                           |
+| H. Upwork sync           | Upwork sync via Claude + Upwork MCP, import API, e-mail alerts                | ✅ On `main` (`main` is at `fe3500c`, which contains `05b064a`); e2e 19/19 and build passed                                                             |
+| Cloudflare Tunnel        | `docker-compose.cloudflare.yml`, `deploy/Caddyfile.cloudflare`                | ✅ On `main` (`ae68cdf`, 2026-11-11); no real tunnel yet                                                                                                |
+| WhatsApp removal         | E-mail is the only alert channel                                              | ✅ On `main` (`7ad2c19`, 2026-11-14); all checks pass, e2e 19/19                                                                                        |
+| CI/CD                    | GitHub Actions checks + auto-deploy over Cloudflare Tunnel                    | 🟡 `a6f76ba` + review fixes `b3191c0` on `ci-cd` (2026-11-14), not pushed or merged; never run on GitHub                                                |
+| Production data          | First search profile created in production (no code change)                   | ✅ 2026-11-17; hourly sync for it not yet verified                                                                                                      |
+| Codebase cleanup         | Dead-code removal, worktree and branch housekeeping                           | 🟡 `0e7b6cd` on `chore/codebase-cleanup` (2026-11-17), not pushed or merged; all checks pass                                                            |
+| Rich job data            | `clients` table, posting details, AI prompt v2, client card on job page       | 🟡 `bfaae80` on `feat/rich-job-data` (2026-11-17, from cleanup branch), not pushed or merged; e2e not run                                               |
+| Sync windows + schedule  | Per-profile scan windows, no re-scanning, 1/2/4 h schedule panel in UI        | 🟡 `6b8845b` on `feat/sync-schedule` (2026-11-19, from rich-data branch), not pushed or merged; e2e not run                                             |
+| Scheduler + active       | App-wide sync scheduler, one active profile per user (replaces default)       | 🟡 `6e0f0d5` on `feat/scheduler-active-profile` (2026-11-21), not pushed or merged; e2e not run                                                         |
+| Hunting checklist rules  | Competition and hire-rate hard rules, priority-country score bonus            | 🟡 `44d1079` on `feat/hunting-rules` (2026-11-21), not pushed or merged; e2e not run                                                                    |
+| Cleanup Phase A          | Remove n8n, self-hosting, Upwork API stub, PC sync, WhatsApp; fakes test-only | 🟡 `bf21b44`..`6c96f4c` on `chore/cleanup-and-review` (2026-11-21, from hunting-rules), not pushed or merged                                            |
+| Cleanup Phase B          | Area-by-area review fixes (areas 1-8)                                         | 🟡 `13da365`..`2d499af` on `chore/cleanup-and-review` (2026-11-21), not pushed or merged; all checks pass                                               |
+| Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | ✅ On `main` (`e1c1425`, merge `2f01700`, 2026-11-29); deploy not confirmed                                                                             |
+| Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | ✅ On `main` (`1f896e9`, merge `6aa7f46`, 2026-11-29); all checks pass; deploy not confirmed                                                            |
+| Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | ✅ 2026-11-29; created; Fetch jobs smoke test passed on Full Stack after `b667a94` deploy (run `8345cdad`)                                              |
+| Job page + profiles UI   | Remove Rule checks panel from job page; right-align profile actions           | ✅ On `main` (`9fcaa30`, `37f180d`, merge `dda55eb`, 2026-12-01); pushed; deploy not confirmed                                                          |
+| Local testing removal    | All tests, Vitest, Playwright, local Postgres, seed; CI without tests         | ✅ On `main` (`a3c99d5`, merge `933d999`, 2026-11-30); deploy not confirmed                                                                             |
+| Test-hook leftovers      | `isMock` flags, MOCK state in TS, NODE_ENV "test", mock job-link host         | ✅ On `main` (`61b1487`, merge `f3ba4f9`, 2026-12-01); pushed; all checks pass; deploy not confirmed                                                    |
+| UI cleanup               | Simpler Dashboard, Leads, job, profile editor and history pages; password eye | ✅ On `main` (`7773b09`, merge `2b23ef7`, 2026-12-01); pushed; all checks pass; deployed via `8ff1fff` (2026-12-01 15:34 UTC); live-site check not done |
+| Run page duration        | Run page header no longer shows "took X"                                      | ✅ On `main` (`34881d4`, merge `ee07ef9`, 2026-12-01); pushed; deploy not confirmed                                                                     |
+| Rule-based assessment    | Lead assessment from stored rule results for jobs the AI did not score        | ✅ On `main` (`0cf8ba2`, merge `7406bdf`, 2026-12-01); pushed; all checks pass; deploy not confirmed                                                    |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1841,6 +1843,49 @@ version 9 (and AI min score 50) are not recorded here. Needs developer confirmat
 
 ### Verification (actual results)
 
+| Check                  | Result                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run format:check` | ✅ passed                                                                                                                                                                                                          |
+| `npm run lint`         | ✅ passed                                                                                                                                                                                                          |
+| `npm run typecheck`    | ✅ passed                                                                                                                                                                                                          |
+| `npm run build`        | ✅ passed                                                                                                                                                                                                          |
+| Tests                  | Not run: local testing was removed on 2026-11-30                                                                                                                                                                   |
+| Render deploy          | ✅ Live 2026-12-01 15:34 UTC on service `leadpilot` via commit `8ff1fff` (contains `2b23ef7`), deploy `dep-dc7eh95g1s2s73bivfag`. The `2b23ef7` deploy shows "canceled" only because the newer push superseded it. |
+| Live site check        | ⏳ Not done yet                                                                                                                                                                                                    |
+
+### Open items
+
+- Check the changed pages on the live site.
+
+## Run page duration removed (2026-12-01; committed `34881d4` on `fix/run-header-duration`, merged to `main` as `ee07ef9`, pushed)
+
+- The run page header (`src/app/(app)/history/[id]/page.tsx`) no longer shows the "took X" duration.
+- Render deploy: not confirmed separately.
+
+## Rule-based assessment for jobs the AI did not score (2026-12-01; committed `0cf8ba2` on `feat/rule-assessment`, merged to `main` as `7406bdf`, pushed)
+
+### Problem
+
+Jobs rejected by a rule (`FILTERED_OUT`), set aside as `NEEDS_REVIEW`, or over the per-run AI limit had no AI
+qualification and showed only "Not evaluated by AI".
+
+### Implemented
+
+- `src/modules/qualification/rule-groups.ts` (`groupRuleChecks`): groups the stored `run_jobs.hard_check_results`
+  into Budget and job type, Client, Competition, Skills and keywords, Job data and source, and Other.
+- `src/components/jobs/rule-assessment.tsx`: Lead assessment view with a summary line, the run's decision reasons,
+  and one card per group with a passed/total bar and each check's verdict (Pass, Fail, Review, Lowers score,
+  Unknown). `NOT_APPLICABLE` checks are hidden.
+- `src/app/(app)/jobs/[id]/page.tsx`: shows the rule assessment when the job has no AI qualification.
+- `docs/troubleshooting.md`: one line updated.
+
+### Decision
+
+- The developer chose this over sending every job to the AI. It is built only from stored rule results, so it adds
+  no AI cost and works for old runs.
+
+### Verification (actual results)
+
 | Check                  | Result                                           |
 | ---------------------- | ------------------------------------------------ |
 | `npm run format:check` | ✅ passed                                        |
@@ -1848,12 +1893,22 @@ version 9 (and AI min score 50) are not recorded here. Needs developer confirmat
 | `npm run typecheck`    | ✅ passed                                        |
 | `npm run build`        | ✅ passed                                        |
 | Tests                  | Not run: local testing was removed on 2026-11-30 |
-| Render deploy          | ⏳ Not confirmed                                 |
+| Render deploy          | ⏳ Not confirmed for `7406bdf`                   |
 | Live site check        | ⏳ Not done yet                                  |
 
 ### Open items
 
-- Confirm the Render deploy of `2b23ef7` and check the changed pages on the live site.
+- Confirm the Render deploy of `7406bdf` and check a filtered-out and a needs-review job on the live site.
+
+## Leftover cleanup (2026-12-01; not done)
+
+All items below were verified as superseded by `main`, but the auto-mode safety check blocked deleting them. The
+developer chose to run the deletion commands themselves.
+
+- Stashes `stash@{0}` "ai-usage-work" and `stash@{1}` "before-login-merge" (empty).
+- Worktrees `.claude/worktrees/fetch-jobs`, `docs-fetch-smoke-test`, `sync-schedule` (branches merged;
+  `fetch-jobs` holds an outdated PROGRESS.md edit).
+- Remote branch `origin/cloud-routine-sync` (content already in `main`).
 
 ## Environment notes
 
