@@ -11,7 +11,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/database/client";
 import { AppError } from "@/lib/http/errors";
 import { isTerminal } from "@/lib/state-machine";
-import { formatDuration, shortId } from "@/lib/ui/format";
+import { shortId } from "@/lib/ui/format";
 import { uuidParam } from "@/lib/validation/common";
 import { listRunJobs } from "@/modules/jobs/queries";
 import { listNotifications } from "@/modules/notifications/service";
@@ -50,8 +50,6 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
   ]);
   const snapshot = runSnapshotSchema.safeParse(run.configurationSnapshot);
   const finished = isTerminal(RUN_TRANSITIONS, run.status);
-  const duration =
-    run.startedAt && run.finishedAt ? run.finishedAt.getTime() - run.startedAt.getTime() : null;
   const warnings = (run.warnings as Array<{ message?: string }> | null) ?? [];
   const errorSummary = run.errorSummary as { message?: string; stage?: string | null } | null;
 
@@ -71,7 +69,6 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
             {run.profileName}
             {snapshot.success && `, configuration version ${snapshot.data.profile.versionNumber}`}, started{" "}
             <Time value={run.startedAt ?? run.createdAt} />
-            {duration !== null && `, took ${formatDuration(duration)}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
