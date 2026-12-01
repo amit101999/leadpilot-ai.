@@ -27,7 +27,7 @@ production (Render, Neon) problems see also [deployment.md](deployment.md#troubl
 | 409 `RUN_ALREADY_ACTIVE`             | The profile already has a queued or running run. Wait, or cancel it                                                                                                                                   |
 | Run stays `RUNNING` with no progress | The server restarted during the run (for example a deploy or Render's free plan sleeping). After the lease expires (`RUN_LEASE_SECONDS`, default 300 s) use **Resume** or `POST /api/runs/:id/resume` |
 | Many jobs end as `AI_ERROR`          | The AI returned invalid output or timed out after `maxRetries`. Check the Integrations page and `OPENAI_MODEL` / `OPENAI_TIMEOUT_MS`                                                                  |
-| Nothing qualifies                    | Usually hard filters: budget minimum, fixed-price only and payment verification are strict by default. The run's History page (Rejected tab) lists each failed check                                  |
+| Nothing qualifies                    | Usually hard filters: budget minimum, fixed-price only and payment verification are strict by default. A rejected job's Lead assessment (job page) shows every rule result, grouped                   |
 
 ## E-mail alerts
 
