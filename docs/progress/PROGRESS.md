@@ -42,6 +42,7 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Job page + profiles UI   | Remove Rule checks panel from job page; right-align profile actions           | ✅ On `main` (`9fcaa30`, `37f180d`, merge `dda55eb`, 2026-12-01); pushed; deploy not confirmed               |
 | Local testing removal    | All tests, Vitest, Playwright, local Postgres, seed; CI without tests         | ✅ On `main` (`a3c99d5`, merge `933d999`, 2026-11-30); deploy not confirmed                                  |
 | Test-hook leftovers      | `isMock` flags, MOCK state in TS, NODE_ENV "test", mock job-link host         | ✅ On `main` (`61b1487`, merge `f3ba4f9`, 2026-12-01); pushed; all checks pass; deploy not confirmed         |
+| UI cleanup               | Simpler Dashboard, Leads, job, profile editor and history pages; password eye | ✅ On `main` (`7773b09`, merge `2b23ef7`, 2026-12-01); pushed; all checks pass; deploy not confirmed         |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1806,6 +1807,53 @@ version 9 (and AI min score 50) are not recorded here. Needs developer confirmat
 - Remote branch `origin/cloud-routine-sync` (2 commits from 2026-11-14), superseded by the cloud routine work on `main`.
 - Uncommitted, outdated PROGRESS.md edit in the worktree `.claude/worktrees/fetch-jobs` (older than `main`'s record).
 - Confirm the Render deploy of `dda55eb` and check the job page and profiles list on the live site.
+
+## UI cleanup (2026-12-01; committed `7773b09` on `feat/ui-cleanup`, merged to `main` as `2b23ef7`, pushed)
+
+### Implemented
+
+- New `src/components/ui/password-input.tsx`: password field with a show/hide eye button. Used on the login form
+  (`src/app/login/login-form.tsx`) and all three fields of `src/components/settings/change-password-form.tsx`.
+- Dashboard (`src/app/(app)/dashboard/page.tsx`): the Recent runs panel is removed; recent qualified leads go full
+  width. `src/modules/dashboard/service.ts` fetches only 1 run (for `latestRun`) and no longer returns `recentRuns`.
+- Qualified Leads (`src/components/leads/leads-table.tsx`): the Skills matched column is removed (the Excel export
+  still includes it); the profile name is an info-tone badge; the Status badge has a hover title with the stored
+  decision reason, with a fallback text for Hot/Warm. `src/modules/jobs/queries.ts` now selects
+  `l.decision_reasons` as `decisionReasons`.
+- Job detail page (`src/app/(app)/jobs/[id]/page.tsx`): the "Runs that checked this job" and "Alerts" panels are
+  removed. `getJobDetail` is unchanged because the APIs still use it.
+- Profile editor (`src/components/profiles/profile-editor.tsx`): description full width, 5 rows, resizable; fixed
+  input widths removed. Budget tab rows: job type and missing-budget policy; then currency, min, max; then hourly
+  and currency policy. `src/components/ui/tabs.tsx`: tablist gets `overflow-y-hidden` (removes a stray scrollbar).
+- Version history moved into the General tab (`versionHistory` prop on `ProfileEditor`,
+  `src/components/profiles/version-history.tsx`). It shows the current version plus the 5 before it
+  (`VERSIONS_SHOWN = 6` in `src/app/(app)/profiles/[id]/page.tsx`), each restorable; older versions stay in the
+  database and their count is shown. The page header no longer says "Version N".
+- Search History list (`src/components/history/runs-table.tsx`): the Problems and Alerts filters and the Duration
+  column are removed (the server still accepts the `failedOnly` and `notificationFailures` params). Run page
+  (`src/app/(app)/history/[id]/page.tsx`): the Stages and "Settings used by this run" panels are removed.
+
+### Lead tiers (as stated by the developer this session)
+
+- Hot: lead score >= the profile's AI minimum score; an alert is sent.
+- Warm: within `warmBelowHot` below that score; kept, no alert.
+- Below Warm: Cold, rejected.
+
+### Verification (actual results)
+
+| Check                  | Result                                           |
+| ---------------------- | ------------------------------------------------ |
+| `npm run format:check` | ✅ passed                                        |
+| `npm run lint`         | ✅ passed                                        |
+| `npm run typecheck`    | ✅ passed                                        |
+| `npm run build`        | ✅ passed                                        |
+| Tests                  | Not run: local testing was removed on 2026-11-30 |
+| Render deploy          | ⏳ Not confirmed                                 |
+| Live site check        | ⏳ Not done yet                                  |
+
+### Open items
+
+- Confirm the Render deploy of `2b23ef7` and check the changed pages on the live site.
 
 ## Environment notes
 
