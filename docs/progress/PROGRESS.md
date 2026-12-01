@@ -38,7 +38,7 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Cleanup Phase B          | Area-by-area review fixes (areas 1-8)                                         | 🟡 `13da365`..`2d499af` on `chore/cleanup-and-review` (2026-11-21), not pushed or merged; all checks pass    |
 | Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | ✅ On `main` (`e1c1425`, merge `2f01700`, 2026-11-29); deploy not confirmed                                  |
 | Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | ✅ On `main` (`1f896e9`, merge `6aa7f46`, 2026-11-29); all checks pass; deploy not confirmed                 |
-| Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | 🟡 2026-11-29; created, Fetch jobs smoke test blocked (409, owner e-mail mismatch on Render)                 |
+| Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | ✅ 2026-11-29; created; Fetch jobs smoke test passed on Full Stack after `b667a94` deploy (run `8345cdad`)   |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1707,19 +1707,27 @@ Shared settings (a bit looser than the live Zoho profile; Zoho values in bracket
 Record gap: the Zoho profile was recorded on 2026-11-17 as version 1 with AI min score 75; the edits that took it to
 version 9 (and AI min score 50) are not recorded here. Needs developer confirmation if a history is wanted.
 
-### Not verified (blocked)
+### Fetch jobs smoke test (passed 2026-11-29)
 
-- Fetch jobs smoke test not done. `POST /api/profiles/4ee76628-.../fetch` returned 409 INVALID_STATE "Fetching is
-  not set up for your account". That message comes from `fetchAccess` in `src/modules/fetch-requests/service.ts:75-77`,
-  which allows the button only for the user whose e-mail equals `UPWORK_FETCH_OWNER_EMAIL` (fails closed). Reported
-  cause: the value of `UPWORK_FETCH_OWNER_EMAIL` on Render does not match the logged-in admin's e-mail. The routine
-  fire URL is reported as configured.
-- Lead quality and thresholds of the four profiles: not yet observed.
+- First attempt returned 409 INVALID_STATE "Fetching is not set up for your account": the env-admin login
+  (`<username>@env-admin.invalid`) could not be set as `UPWORK_FETCH_OWNER_EMAIL`. Fixed by `dda01b5` (the setting
+  also accepts `ADMIN_USERNAME`), merged `b667a94`, live on Render as deploy `dep-dc637f95efls73ac0nd0` (14:17 UTC).
+- After that deploy, `GET /api/profiles/4ee76628-.../fetch` returns `canFetch: true`. Fetch request `27937eda`
+  (created 14:20 UTC) was fired, picked up by the routine at 14:35 and marked DONE at 14:39.
+- Import run `8345cdad` (COMPLETED, 14:39-14:42 UTC): 63 source jobs, 36 passed hard filters, 36 AI-scored,
+  21 qualified, 27 rejected, 0 notified (warning NOTIFICATIONS_SKIPPED, alerts off for this profile).
+- The fetch request recorded a partial-detail note: details cut short (14 of 80 wanted); page limit hit with older
+  in-window jobs unseen for keywords "full stack developer" and "web app development".
+
+### Not verified
+
+- Fetch jobs on the other three new profiles (Integration & Automation, Data Scraping & Extraction, SEO).
+- Lead quality and thresholds of the four profiles: the 21 qualified Full Stack leads have not been reviewed.
 
 ### Open items (developer)
 
-- Correct `UPWORK_FETCH_OWNER_EMAIL` on Render, then run Fetch jobs on each new profile and check lead quality and
-  thresholds.
+- Review the Full Stack leads; run Fetch jobs on the other three profiles.
+- The detail-call cap (14 of 80) and the page limit may cut results for broad keywords; consider narrowing them.
 - The Fetch jobs feature itself (`ff35e0a`, migration 0011 `88ec78e`, merged `b966324`, 2026-11-29) has no section in
   this file yet. Needs a separate update.
 
