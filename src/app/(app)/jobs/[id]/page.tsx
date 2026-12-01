@@ -65,15 +65,9 @@ const qualificationLabel = (key: string) => {
   const words = key.replace(/_/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
-interface CheckResult {
-  rule: string;
-  outcome: string;
-  message: string;
-}
 interface RunJob {
   runId: string;
   processingStatus: string;
-  hardCheckResults: CheckResult[];
   rejectionReasons: string[];
   notificationNote: string | null;
   runCreatedAt: Date;
@@ -144,12 +138,6 @@ const DIMENSION_LABELS: Record<string, string> = {
   overall_relevance: "Overall relevance",
 };
 
-const OUTCOME_TONE: Record<string, BadgeTone> = {
-  PASS: "success",
-  FAIL: "danger",
-  UNKNOWN: "warning",
-  NOT_APPLICABLE: "neutral",
-};
 const OUTCOME_LABEL: Record<string, string> = {
   PASS: "Pass",
   FAIL: "Fail",
@@ -444,37 +432,6 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               <Time value={latest.evaluatedAt} />.
             </p>
           </div>
-        )}
-      </Panel>
-
-      <Panel
-        id="checks"
-        title="Rule checks"
-        description={
-          latestRun ? (
-            <>
-              From run{" "}
-              <Link href={`/history/${latestRun.runId}`} className="text-accent hover:underline">
-                {shortId(latestRun.runId)}
-              </Link>
-              . Unknown means the source did not provide the data needed to check the rule.
-            </>
-          ) : undefined
-        }
-      >
-        {!latestRun || latestRun.hardCheckResults.length === 0 ? (
-          <EmptyState title="No rule checks recorded" />
-        ) : (
-          <ul className="divide-y divide-line">
-            {latestRun.hardCheckResults.map((check) => (
-              <li key={check.rule} className="flex items-start justify-between gap-4 px-4 py-2.5 text-[13px]">
-                <span>{check.message}</span>
-                <Badge tone={OUTCOME_TONE[check.outcome] ?? "neutral"}>
-                  {OUTCOME_LABEL[check.outcome] ?? check.outcome}
-                </Badge>
-              </li>
-            ))}
-          </ul>
         )}
       </Panel>
 
