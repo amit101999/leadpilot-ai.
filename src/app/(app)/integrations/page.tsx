@@ -9,7 +9,6 @@ import { hasRole } from "@/lib/auth/authorization";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/database/client";
 import { getIntegrationStatuses } from "@/modules/integrations/service";
-import { IMPORT_SOURCE_ID } from "@/modules/job-sources/import-provider";
 import { listRecipients } from "@/modules/notifications/recipients";
 import { getProviders } from "@/modules/providers";
 
@@ -36,7 +35,6 @@ export default async function IntegrationsPage() {
     listRecipients(db, actor),
   ]);
   const canTest = hasRole(actor, "OPERATOR");
-  const usesImport = providers.jobSource.id === IMPORT_SOURCE_ID;
 
   const info: Record<string, { title: string; setup: ReactNode }> = {
     database: {
@@ -50,7 +48,7 @@ export default async function IntegrationsPage() {
     },
     job_source: {
       title: "Job source (Upwork)",
-      setup: usesImport ? (
+      setup: (
         <>
           <p>
             Jobs come from the <strong>Upwork sync</strong>: Claude searches Upwork through Upwork&apos;s
@@ -62,10 +60,6 @@ export default async function IntegrationsPage() {
             The test only confirms this mode; check the last sync on each profile (Search &amp; sync) and in
             Search History. See <code className="text-xs">docs/upwork-sync.md</code>.
           </p>
-        </>
-      ) : (
-        <>
-          <p>Demo jobs for development and tests (not used in production).</p>
         </>
       ),
     },

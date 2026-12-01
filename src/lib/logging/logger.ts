@@ -29,7 +29,7 @@ const REDACT_PATHS = [
 ];
 
 export const logger = pino({
-  level: process.env.LOG_LEVEL ?? (process.env.NODE_ENV === "test" ? "silent" : "info"),
+  level: process.env.LOG_LEVEL ?? "info",
   base: { service: "leadpilot-web" },
   timestamp: pino.stdTimeFunctions.isoTime,
   redact: { paths: REDACT_PATHS, censor: "[redacted]" },

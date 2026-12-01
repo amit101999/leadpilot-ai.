@@ -6,7 +6,7 @@ const optionalString = z
   .transform((v) => (v && v.trim() !== "" ? v.trim() : undefined));
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z.enum(["development", "production"]).default("development"),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
@@ -127,7 +127,7 @@ export type Env = z.infer<typeof envSchema>;
 let cached: Env | undefined;
 
 /**
- * Parses process.env lazily so `next build` and unit tests do not require
+ * Parses process.env lazily so `next build` does not require
  * runtime secrets. Throws a readable error listing invalid variable *names* only.
  */
 export function env(): Env {
@@ -139,9 +139,4 @@ export function env(): Env {
   }
   cached = parsed.data;
   return cached;
-}
-
-/** Test hook: forget the cached environment after mutating process.env. */
-export function resetEnvCache(): void {
-  cached = undefined;
 }

@@ -125,8 +125,7 @@ export interface NormalizedClient {
   otherOpenJobs: ClientOpenJob[];
 }
 
-export type SourceConnectionState =
-  "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE" | "MOCK";
+export type SourceConnectionState = "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE";
 
 export interface SourceConnectionResult {
   state: SourceConnectionState;
@@ -140,7 +139,6 @@ export interface SourceCapabilities {
   fields: Array<keyof NormalizedJob>;
   supportsPagination: boolean;
   supportsJobDetails: boolean;
-  isMock: boolean;
 }
 
 export interface DiscoverPage {

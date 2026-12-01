@@ -71,8 +71,8 @@ never passes through a float either.
 | `0002_upwork_import.sql`                | `EMAIL` notification channel and e-mail recipients; tables `import_tokens`, `import_batches`, `staged_jobs`, `sync_state`. Existing rows are unchanged; `phone_e164` becomes nullable and the phone check is replaced by a per-channel check (`recipients_address_chk`) that every existing WhatsApp row already satisfies               |
 
 Commands: `npm run db:generate` (new migration from schema changes), `npm run db:migrate` (`database/migrate.ts`,
-idempotent, tracked in the `drizzle` schema), `npm run db:seed` (`database/seeds/seed.ts`: first admin, starter
-profile and optional recipient; never resets an existing password). On Render, `MIGRATE_ON_START=true` applies them when the server starts
+idempotent, tracked in the `drizzle` schema). There is no seed script: the first admin comes from the
+`ADMIN_USERNAME` / `ADMIN_PASSWORD` login (`docs/deployment.md`). On Render, `MIGRATE_ON_START=true` applies them when the server starts
 (`src/instrumentation.ts`).
 
 ## Integrity and concurrency
@@ -85,8 +85,8 @@ profile and optional recipient; never resets an existing password). On Render, `
   `VERSION_CONFLICT` (409).
 - **Deduplication**: jobs are upserted on `(source, source_job_id)`; run links on `(run_id, job_id)` with
   `ON CONFLICT DO NOTHING`.
-- **Alert uniqueness**: the `(job_id, channel, recipient_id)` index holds under concurrent runs (tested in
-  `tests/integration/notifications.test.ts`).
+- **Alert uniqueness**: the `(job_id, channel, recipient_id)` index holds under concurrent runs (enforced by the
+  database; the integration test that checked it was removed with local testing on 2026-11-30).
 - Any other unique violation is reported to clients as `CONFLICT` (409), never as a server error.
 
 ## Retention and cleanup

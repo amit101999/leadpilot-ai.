@@ -29,13 +29,13 @@ function describe(name: IntegrationName, providers: Providers): Record<string, u
     case "database":
       return { kind: "postgresql" };
     case "job_source":
-      return { provider: providers.jobSource.id, isMock: providers.jobSource.getCapabilities().isMock };
+      return { provider: providers.jobSource.id };
     case "ai":
-      return { provider: providers.ai.id, model: providers.ai.model, isMock: providers.ai.isMock };
+      return { provider: providers.ai.id, model: providers.ai.model };
     case "email":
-      return { provider: providers.email.id, isMock: providers.email.isMock };
+      return { provider: providers.email.id };
     case "apollo":
-      return { provider: providers.companies.id, isMock: providers.companies.isMock };
+      return { provider: providers.companies.id };
   }
 }
 
@@ -86,7 +86,7 @@ export async function checkIntegration(db: Database, providers: Providers, name:
     };
   }
   const now = new Date();
-  const healthy = result.state === "CONNECTED" || result.state === "MOCK";
+  const healthy = result.state === "CONNECTED";
   const failure = healthy ? null : sanitizeErrorMessage(result.message);
   await db
     .insert(integrationStatus)

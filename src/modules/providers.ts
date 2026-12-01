@@ -13,9 +13,8 @@ import { SmtpEmailProvider } from "@/modules/notifications/smtp-email";
 
 /**
  * External integrations behind interfaces. Business logic receives a Providers object and never
- * constructs clients itself, so tests can substitute fakes. The app always uses the real ones: jobs
- * come only from the Upwork sync (import), scores from OpenAI, e-mail from SMTP or Brevo. A provider
- * that is not configured reports NOT_CONFIGURED instead of pretending to work.
+ * constructs clients itself. Jobs come only from the Upwork sync (import), scores from OpenAI, e-mail
+ * from SMTP or Brevo. A provider that is not configured reports NOT_CONFIGURED instead of pretending to work.
  */
 export interface Providers {
   jobSource: JobSourceProvider;

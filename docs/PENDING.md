@@ -51,22 +51,9 @@ automatic.
    ADMIN user record for it on first login. Change the password in Render, not in the app. Needs the login change on
    `main` first (branch `worktree-pending-fixes`).
 
-   _Alternative (a real e-mail account, e.g. for more users later):_ the app has **no sign-up page**, so even a "simple login" needs one
-   user in the database. The seed command creates it (role ADMIN, which is just the account that can do everything)
-   plus a starter search profile. Run it in **your own PowerShell** from the project folder, so the password never
-   passes through chat:
-
-   ```powershell
-   $env:DATABASE_URL='<Frankfurt Neon connection string>'
-   $env:SEED_ADMIN_EMAIL='you@example.com'
-   $env:SEED_ADMIN_PASSWORD='<at least 12 characters>'
-   npm run db:seed
-   Remove-Item Env:DATABASE_URL, Env:SEED_ADMIN_EMAIL, Env:SEED_ADMIN_PASSWORD
-   ```
-
 2. **P1 · Claude · ~½ day: a way to add the other 2–3 users.** There is no user-management page or API
-   (`docs/api.md`, "Not implemented"); users can only come from the seed or SQL. Options:
-   - a small script `npm run user:create` (email, name, role, password prompt), run like the seed; or
+   (`docs/api.md`, "Not implemented"); users can only come from the `ADMIN_USERNAME` login or SQL (the seed script was removed on 2026-11-30). Options:
+   - a small script `npm run user:create` (email, name, role, password prompt); or
    - an admin page **Settings → Users** (create, disable, reset password). Better for daily use; more work.
 3. **P2 · Claude: account lockout / two-factor login.** Today only rate limits slow down password guessing
    (`docs/security.md`).

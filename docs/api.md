@@ -49,7 +49,7 @@ parses and validates input with zod, calls a module in `src/modules`, and return
 | POST   | `/api/auth/logout`   | public | Deletes the session                                                                                                                                                                                               |
 | GET    | `/api/auth/me`       | VIEWER | The signed-in user                                                                                                                                                                                                |
 | POST   | `/api/auth/password` | VIEWER | Change own password; ends the user's other sessions. Rate limited                                                                                                                                                 |
-| GET    | `/api/health`        | public | Liveness: `{ status: "ok" }` when the process is up and its configuration is valid; never queries the database (Render, Docker and Playwright health checks)                                                      |
+| GET    | `/api/health`        | public | Liveness: `{ status: "ok" }` when the process is up and its configuration is valid; never queries the database (Render and Docker health checks)                                                                  |
 | GET    | `/api/ready`         | public | Readiness: `{ status: "ok", database: "up" }`, or 503 `{ status: "degraded", database: "down" }` (point uptime monitors here)                                                                                     |
 
 ### Search profiles

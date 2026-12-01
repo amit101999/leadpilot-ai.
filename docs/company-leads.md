@@ -199,7 +199,7 @@ Two separate steps on the run page, so credits are never spent by accident:
 
 ## Verified against the live API (2026-11-28)
 
-`LIVE_TESTS=1 npx vitest run --project live tests/live/apollo.test.ts` (about 2 credits): the key is accepted, a
+A live check run on that date (about 2 credits; the live test file was removed on 2026-11-30): the key is accepted, a
 filtered search returns a narrowed result set, and enrichment returns the company. Two behaviours the docs do not
 spell out were found this way and are handled:
 

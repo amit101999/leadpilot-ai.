@@ -32,7 +32,7 @@ export async function filterStep(ctx: RunContext): Promise<StageResponse> {
     .where(and(eq(runStages.runId, run.id), eq(runStages.stage, "SOURCE_CHECK")))
     .limit(1);
   const sourceState = (sourceCheck[0]?.metrics as { state?: string } | undefined)?.state;
-  const sourceAuthorized = sourceState === "CONNECTED" || sourceState === "MOCK";
+  const sourceAuthorized = sourceState === "CONNECTED";
 
   const metrics = await db.transaction(async (tx) => {
     const pending = await tx
