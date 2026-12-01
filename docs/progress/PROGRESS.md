@@ -40,6 +40,8 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | ✅ On `main` (`1f896e9`, merge `6aa7f46`, 2026-11-29); all checks pass; deploy not confirmed                 |
 | Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | ✅ 2026-11-29; created; Fetch jobs smoke test passed on Full Stack after `b667a94` deploy (run `8345cdad`)   |
 | Job page + profiles UI   | Remove Rule checks panel from job page; right-align profile actions           | ✅ On `main` (`9fcaa30`, `37f180d`, merge `dda55eb`, 2026-12-01); pushed; deploy not confirmed               |
+| Local testing removal    | All tests, Vitest, Playwright, local Postgres, seed; CI without tests         | ✅ On `main` (`a3c99d5`, merge `933d999`, 2026-11-30); deploy not confirmed                                  |
+| Test-hook leftovers      | `isMock` flags, MOCK state in TS, NODE_ENV "test", mock job-link host         | ✅ On `main` (`61b1487`, merge `f3ba4f9`, 2026-12-01); pushed; all checks pass; deploy not confirmed         |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1732,6 +1734,46 @@ version 9 (and AI min score 50) are not recorded here. Needs developer confirmat
 - The Fetch jobs feature itself (`ff35e0a`, migration 0011 `88ec78e`, merged `b966324`, 2026-11-29) has no section in
   this file yet. Needs a separate update.
 
+## Local testing removal (2026-11-30; committed `a3c99d5`, merged to `main` as `933d999`)
+
+### Implemented
+
+- `a3c99d5` chore: remove local testing setup. Removed all unit, integration, e2e and live tests, the fakes and
+  fixtures, Vitest, Playwright, the docker-compose local Postgres, the seed script and test-only provider hooks
+  (93 files, about 10.7k lines removed).
+- CI now runs format, lint, typecheck, build and the Docker build; no tests.
+- From here on, verification is lint, typecheck, format check, build and checks on the live site.
+
+## Leftover local-testing hooks removal (2026-12-01; committed `61b1487`, merged to `main` as `f3ba4f9`, pushed)
+
+### Implemented
+
+- Removed the `isMock` flags from all provider interfaces and implementations.
+- Removed the MOCK connection state from the TypeScript unions and the health checks.
+- Removed `jobSourceIsMock` and `aiIsMock` from the run snapshot. Old snapshots still parse because zod strips
+  unknown keys.
+- Removed the "mock" job-link host in `src/lib/security/url.ts`.
+- Removed NODE_ENV "test" from the env schema and the logger, and removed `resetEnvCache`.
+- Removed the unreachable demo-jobs text on the Integrations page.
+- Docs updated: `docs/PENDING.md`, `docs/api.md`, `docs/company-leads.md`, `docs/database.md`, `docs/upwork-sync.md`
+  (no more references to deleted test files or `db:seed`).
+
+### Kept on purpose
+
+- The "MOCK" value of the DB enum `integration_state` and its badge label: removing it needs a migration.
+- The `provider <> 'mock'` filter on old `ai_calls` rows in `src/modules/ai-usage/service.ts`.
+
+### Verification (actual results)
+
+| Check                  | Result                                           |
+| ---------------------- | ------------------------------------------------ |
+| `npm run format:check` | ✅ passed                                        |
+| `npm run lint`         | ✅ passed                                        |
+| `npm run typecheck`    | ✅ passed                                        |
+| `npm run build`        | ✅ passed                                        |
+| Tests                  | Not run: local testing was removed on 2026-11-30 |
+| Render deploy          | ⏳ Not confirmed                                 |
+
 ## Job page Rule checks removal and profile action alignment (2026-12-01; merged to `main` as `dda55eb`, pushed)
 
 ### Implemented
@@ -1773,7 +1815,7 @@ version 9 (and AI min score 50) are not recorded here. Needs developer confirmat
   pushed. `cloud-routine-sync` is pushed to origin (contains the `ci-cd` commits); the `ci-cd` branch itself is not pushed (2026-11-14).
 - Phase G: the Turbopack build passed in the worktree because it had its own `npm ci` `node_modules` (earlier worktrees
   used a junction outside the project root, which Turbopack rejects).
-- Development PC: no OpenAI or SMTP credentials locally (production has OpenAI and Brevo on Render). Since 2026-11-21 the app has no mock mode; only the automated tests use fakes (tests/fakes). WhatsApp was removed on 2026-11-14. Phase H reaches Upwork only
+- Development PC: no OpenAI or SMTP credentials locally (production has OpenAI and Brevo on Render). Since 2026-11-21 the app has no mock mode; the test fakes were removed with all tests on 2026-11-30. WhatsApp was removed on 2026-11-14. Phase H reaches Upwork only
   through Claude's Upwork connector (developer's Freelancer account).
 - Port 3000 on the developer's machine was in use by the developer's own `next` server (started from the main
   checkout on 2026-10-11 22:11) and was left running. C2 previews used port 3200 with `APP_BASE_URL` overridden to
