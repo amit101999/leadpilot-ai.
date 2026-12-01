@@ -9,6 +9,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Time } from "@/components/ui/time";
 import { ApiError, apiFetch } from "@/lib/http/client";
+import { cn } from "@/lib/ui/cn";
 
 type FetchStatus = "REQUESTED" | "FETCHING" | "DONE" | "FAILED";
 
@@ -48,10 +49,13 @@ export function FetchJobsButton({
   profileId,
   initial,
   size = "sm",
+  align = "start",
 }: {
   profileId: string;
   initial: FetchStateView;
   size?: "sm" | "md";
+  /** "end": right-aligned from the lg breakpoint, for an action column on the right of a row. */
+  align?: "start" | "end";
 }) {
   const router = useRouter();
   const [state, setState] = useState(initial);
@@ -105,7 +109,7 @@ export function FetchJobsButton({
   const latest = state.latest;
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className={cn("flex w-full flex-col items-start gap-1.5", align === "end" && "lg:items-end")}>
       <Button
         size={size}
         disabled={disabled}
@@ -115,7 +119,13 @@ export function FetchJobsButton({
         <CloudDownload />
         {busy ? "Requesting…" : "Fetch jobs"}
       </Button>
-      <div className="flex max-w-sm flex-wrap items-center gap-1.5 text-[13px] text-muted" aria-live="polite">
+      <div
+        className={cn(
+          "flex max-w-sm flex-wrap items-center gap-1.5 text-[13px] text-muted",
+          align === "end" && "lg:justify-end lg:text-right",
+        )}
+        aria-live="polite"
+      >
         {latest && <Badge tone={STATUS[latest.status].tone}>{STATUS[latest.status].label}</Badge>}
         {latest && <StatusText latest={latest} />}
         {!state.canFetch && state.reason && !open && <span>{state.reason}</span>}

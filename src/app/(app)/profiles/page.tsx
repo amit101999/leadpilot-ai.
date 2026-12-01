@@ -124,7 +124,8 @@ export default async function ProfilesPage() {
                     </p>
                   </div>
                   {canEdit && (
-                    <div className="flex flex-col items-start gap-2 lg:items-end">
+                    // Fixed-width action column: buttons and the fetch message line up on the right of every row.
+                    <div className="flex flex-col items-start gap-2 lg:w-80 lg:shrink-0 lg:items-end">
                       <ProfileActions
                         profile={{
                           id: profile.id,
@@ -134,7 +135,11 @@ export default async function ProfilesPage() {
                         }}
                       />
                       {fetches.get(profile.id) && (
-                        <FetchJobsButton profileId={profile.id} initial={fetches.get(profile.id)!} />
+                        <FetchJobsButton
+                          profileId={profile.id}
+                          initial={fetches.get(profile.id)!}
+                          align="end"
+                        />
                       )}
                     </div>
                   )}
