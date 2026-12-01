@@ -4,7 +4,7 @@ Curated record of what has been built, decided and verified. Maintained by the
 `project-tracker` subagent (`.claude/agents/project-tracker.md`). The raw,
 automatic history is in `activity-log.md` (local, gitignored).
 
-Last updated: 2026-11-29
+Last updated: 2026-12-01
 
 ## Phase status
 
@@ -39,6 +39,7 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | Soft-rule search filters | Upwork search drops budget min and verified payment when soft rules are on    | ✅ On `main` (`e1c1425`, merge `2f01700`, 2026-11-29); deploy not confirmed                                  |
 | Company Leads contacts   | Apollo people search + reveal, do-not-contact list, Contacts Excel sheet      | ✅ On `main` (`1f896e9`, merge `6aa7f46`, 2026-11-29); all checks pass; deploy not confirmed                 |
 | Production data (2)      | Four more search profiles (inactive, for Fetch jobs), no code change          | ✅ 2026-11-29; created; Fetch jobs smoke test passed on Full Stack after `b667a94` deploy (run `8345cdad`)   |
+| Job page + profiles UI   | Remove Rule checks panel from job page; right-align profile actions           | ✅ On `main` (`9fcaa30`, `37f180d`, merge `dda55eb`, 2026-12-01); pushed; deploy not confirmed               |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1730,6 +1731,39 @@ version 9 (and AI min score 50) are not recorded here. Needs developer confirmat
 - The detail-call cap (14 of 80) and the page limit may cut results for broad keywords; consider narrowing them.
 - The Fetch jobs feature itself (`ff35e0a`, migration 0011 `88ec78e`, merged `b966324`, 2026-11-29) has no section in
   this file yet. Needs a separate update.
+
+## Job page Rule checks removal and profile action alignment (2026-12-01; merged to `main` as `dda55eb`, pushed)
+
+### Implemented
+
+- `9fcaa30` fix(profiles): profile actions and the Fetch jobs status are right-aligned. `FetchJobsButton` gained an
+  `align` prop; the profiles list action column has a fixed width (`lg:w-80`). Files:
+  `src/app/(app)/profiles/page.tsx`, `src/app/(app)/profiles/[id]/page.tsx`,
+  `src/components/profiles/fetch-jobs-button.tsx`.
+- `37f180d` feat(jobs): the "Rule checks" panel is removed from the job detail page
+  `src/app/(app)/jobs/[id]/page.tsx`. All Jobs and Qualified Leads both link to `/jobs/[id]`, so the panel is gone
+  from both. Hard-check results are still stored and still shown on History run pages (Rejected tab,
+  `src/components/history/run-jobs-tabs.tsx`); `docs/troubleshooting.md` now points there.
+- Merges: `worktree-docs-fetch-smoke-test` as `a7f8782` (PROGRESS.md conflict resolved by keeping the newer, passing
+  smoke-test record) and `fix/profile-actions-align` as `dda55eb`. `main` pushed to origin (`933d999..dda55eb`).
+
+### Verification (actual results)
+
+| Check                  | Result                                                        |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run lint`         | ✅ passed                                                     |
+| `npm run typecheck`    | ✅ passed                                                     |
+| `npm run format:check` | ✅ passed                                                     |
+| `npm run build`        | ✅ passed                                                     |
+| Tests                  | Not run: local testing was removed on 2026-11-30              |
+| Render deploy          | ⏳ Not confirmed (Render workspace not selected, no `gh` CLI) |
+
+### Open items (housekeeping, not acted on)
+
+- Stale stashes: `stash@{0}` "ai-usage-work" (on `feat/sync-windows`) and `stash@{1}` "before-login-merge".
+- Remote branch `origin/cloud-routine-sync` (2 commits from 2026-11-14), superseded by the cloud routine work on `main`.
+- Uncommitted, outdated PROGRESS.md edit in the worktree `.claude/worktrees/fetch-jobs` (older than `main`'s record).
+- Confirm the Render deploy of `dda55eb` and check the job page and profiles list on the live site.
 
 ## Environment notes
 
