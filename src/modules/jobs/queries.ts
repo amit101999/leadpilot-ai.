@@ -168,6 +168,7 @@ export async function listLeads(db: Database, actor: Actor, f: LeadListFilters) 
            j.currency, j.payment_verified, j.skills, j.first_seen_at,
            l.run_id, l.profile_id, l.profile_name, l.score, l.decision, l.evaluated_at, l.risk_flags,
            l.tier, l.fit_score, l.potential_score, l.evidence -> 'potential' -> 'reasons' as potential_reasons,
+           l.decision_reasons,
            l.evidence -> 'skillMatches' as skill_matches,
            n.status as notification_status, n.id as notification_id, n.sent_at as notification_sent_at
     from latest l
@@ -258,6 +259,7 @@ function mapLeadRow(row: Record<string, unknown>) {
     potentialScore:
       row.potential_score === null || row.potential_score === undefined ? null : Number(row.potential_score),
     potentialReasons: (row.potential_reasons as string[] | null) ?? [],
+    decisionReasons: (row.decision_reasons as string[] | null) ?? [],
     evaluatedAt: toDate(row.evaluated_at),
     riskFlags: (row.risk_flags as Array<{ code: string; severity: string }>) ?? [],
     notificationStatus: (row.notification_status as NotificationStatus | null) ?? null,

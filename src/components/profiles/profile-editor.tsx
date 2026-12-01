@@ -47,6 +47,7 @@ export function ProfileEditor({
   recipients,
   readOnly,
   readOnlyReason,
+  versionHistory,
 }: {
   profile?: {
     id: string;
@@ -60,6 +61,8 @@ export function ProfileEditor({
   recipients: RecipientOption[];
   readOnly: boolean;
   readOnlyReason?: string;
+  /** Version list shown at the bottom of the General tab (existing profiles only). */
+  versionHistory?: ReactNode;
 }) {
   const router = useRouter();
   const ids = useId();
@@ -184,9 +187,6 @@ export function ProfileEditor({
           <Field id={id("name")} label="Profile name" error={errors.name?.message}>
             <Input id={id("name")} aria-invalid={Boolean(errors.name)} {...register("name")} />
           </Field>
-          <Field id={id("description")} label="Description" hint="Optional. What this profile is for.">
-            <Textarea id={id("description")} {...register("description")} />
-          </Field>
           <Field
             id={id("maxJobs")}
             label="Jobs evaluated by AI per run"
@@ -198,10 +198,20 @@ export function ProfileEditor({
               type="number"
               min={1}
               max={500}
-              className="w-32"
               {...register("configuration.general.maxJobsToEvaluate", { setValueAs: nullableNumber })}
             />
           </Field>
+          <div className="lg:col-span-2">
+            <Field id={id("description")} label="Description" hint="Optional. What this profile is for.">
+              <Textarea
+                id={id("description")}
+                rows={5}
+                className="min-h-32 resize-y"
+                {...register("description")}
+              />
+            </Field>
+          </div>
+          {versionHistory && <div className="lg:col-span-2">{versionHistory}</div>}
         </>,
       ),
     },
@@ -248,7 +258,6 @@ export function ProfileEditor({
                   type="number"
                   min={1}
                   max={30}
-                  className="w-24"
                   {...register("configuration.skills.minRequiredMatches", { valueAsNumber: true })}
                 />
               </Field>
@@ -345,12 +354,18 @@ export function ProfileEditor({
               <option value="BOTH">Fixed-price and hourly</option>
             </Select>
           </Field>
+          <Field id={id("missingBudget")} label="When a job has no budget">
+            <Select id={id("missingBudget")} {...register("configuration.budget.missingBudgetPolicy")}>
+              <option value="FAIL">Reject the job</option>
+              <option value="NEEDS_REVIEW">Send it to review</option>
+            </Select>
+          </Field>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field id={id("currency")} label="Currency" error={err("budget", "currency")}>
               <Input
                 id={id("currency")}
                 maxLength={3}
-                className="w-24 uppercase"
+                className="uppercase"
                 {...register("configuration.budget.currency", {
                   setValueAs: (v: string) => (typeof v === "string" ? v.trim().toUpperCase() : v),
                 })}
@@ -383,15 +398,8 @@ export function ProfileEditor({
               id={id("hourlyMin")}
               inputMode="decimal"
               placeholder="No minimum"
-              className="w-40"
               {...register("configuration.budget.hourlyMin", { setValueAs: nullableText })}
             />
-          </Field>
-          <Field id={id("missingBudget")} label="When a job has no budget">
-            <Select id={id("missingBudget")} {...register("configuration.budget.missingBudgetPolicy")}>
-              <option value="FAIL">Reject the job</option>
-              <option value="NEEDS_REVIEW">Send it to review</option>
-            </Select>
           </Field>
           <Field id={id("currencyMode")} label="Budgets in other currencies">
             <Select id={id("currencyMode")} {...register("configuration.budget.currencyPolicy.mode")}>
@@ -481,7 +489,6 @@ export function ProfileEditor({
                 type="number"
                 min={0}
                 max={100}
-                className="w-24"
                 {...register("configuration.client.minHireRatePercent", { setValueAs: nullableNumber })}
               />
             </Field>
@@ -579,7 +586,6 @@ export function ProfileEditor({
                 id={id("maxInterviewing")}
                 type="number"
                 min={0}
-                className="w-24"
                 {...register("configuration.competition.maxInterviewing", { setValueAs: nullableNumber })}
               />
             </Field>
@@ -593,7 +599,6 @@ export function ProfileEditor({
                 id={id("maxInvites")}
                 type="number"
                 min={0}
-                className="w-24"
                 {...register("configuration.competition.maxInvitesSent", { setValueAs: nullableNumber })}
               />
             </Field>
@@ -622,7 +627,6 @@ export function ProfileEditor({
               type="number"
               min={0}
               max={100}
-              className="w-24"
               {...register("configuration.ai.minScore", { valueAsNumber: true })}
             />
           </Field>
@@ -645,7 +649,6 @@ export function ProfileEditor({
                   type="number"
                   min={0}
                   max={100}
-                  className="w-24"
                   {...register("configuration.leads.fitWeight", { valueAsNumber: true })}
                 />
               </Field>
@@ -660,7 +663,6 @@ export function ProfileEditor({
                   type="number"
                   min={0}
                   max={50}
-                  className="w-24"
                   {...register("configuration.leads.warmBelowHot", { valueAsNumber: true })}
                 />
               </Field>
@@ -717,7 +719,6 @@ export function ProfileEditor({
                 type="number"
                 min={0}
                 max={3}
-                className="w-24"
                 {...register("configuration.ai.maxRetries", { valueAsNumber: true })}
               />
             </Field>
@@ -732,7 +733,6 @@ export function ProfileEditor({
                 type="number"
                 min={0}
                 max={20}
-                className="w-24"
                 {...register("configuration.ai.preferredCountryBonus", { valueAsNumber: true })}
               />
             </Field>
@@ -799,7 +799,6 @@ export function ProfileEditor({
               type="number"
               min={1}
               max={100}
-              className="w-24"
               {...register("configuration.search.keywordCoveragePercent", { setValueAs: nullableNumber })}
             />
           </Field>
@@ -860,7 +859,6 @@ export function ProfileEditor({
                 type="number"
                 min={1}
                 max={50}
-                className="w-24"
                 {...register("configuration.notifications.maxPerRun", { valueAsNumber: true })}
               />
             </Field>

@@ -97,102 +97,49 @@ export default async function DashboardPage() {
         </div>
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel id="recent-runs" title="Recent runs">
-          {data.recentRuns.length === 0 ? (
-            <EmptyState title="No runs yet">Runs you start appear here with their results.</EmptyState>
-          ) : (
-            <div className="relative overflow-x-auto">
-              <table className="tabular w-full text-left text-[13px]">
-                <caption className="sr-only">Most recent runs</caption>
-                <thead className="text-muted">
-                  <tr className="border-b border-line">
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      Run
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      Profile
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      Status
-                    </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
-                      Qualified
-                    </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
-                      Sent
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.recentRuns.map((run) => (
-                    <tr key={run.id} className="border-b border-line last:border-0">
-                      <td className="px-3 py-2">
-                        <Link href={`/run/${run.id}`} className="font-medium text-accent hover:underline">
-                          {shortId(run.id)}
-                        </Link>
-                        <div className="text-muted">
-                          <Time value={run.createdAt} />
-                        </div>
-                      </td>
-                      <td className="max-w-40 truncate px-3 py-2">{run.profileName}</td>
-                      <td className="px-3 py-2">
-                        <StatusBadge status={run.status} />
-                      </td>
-                      <td className="px-3 py-2 text-right">{formatCount(run.qualifiedCount)}</td>
-                      <td className="px-3 py-2 text-right">{formatCount(run.notifiedCount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-
-        <Panel id="recent-leads" title="Recent qualified leads">
-          {data.recentLeads.length === 0 ? (
-            <EmptyState title="No qualified leads yet">
-              Jobs that pass every rule and score at least the profile&apos;s minimum appear here.
-            </EmptyState>
-          ) : (
-            <ul className="divide-y divide-line">
-              {data.recentLeads.map((lead) => (
-                <li
-                  key={`${lead.runId}-${lead.id}`}
-                  className="flex items-start justify-between gap-4 px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={`/jobs/${lead.id}`}
-                      className="block truncate text-sm font-medium hover:text-accent hover:underline"
-                      title={lead.title}
+      <Panel id="recent-leads" title="Recent qualified leads">
+        {data.recentLeads.length === 0 ? (
+          <EmptyState title="No qualified leads yet">
+            Jobs that pass every rule and score at least the profile&apos;s minimum appear here.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-line">
+            {data.recentLeads.map((lead) => (
+              <li
+                key={`${lead.runId}-${lead.id}`}
+                className="flex items-start justify-between gap-4 px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/jobs/${lead.id}`}
+                    className="block truncate text-sm font-medium hover:text-accent hover:underline"
+                    title={lead.title}
+                  >
+                    {lead.title}
+                  </Link>
+                  <p className="tabular text-[13px] text-muted">
+                    {formatMoney(lead.budgetAmount, lead.currency)}, {lead.profileName}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <ScoreMeter score={lead.score} />
+                  {isSafeLinkHref(lead.jobUrl) && (
+                    <a
+                      href={lead.jobUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted hover:text-ink"
+                      aria-label={`Open job posting: ${lead.title}`}
                     >
-                      {lead.title}
-                    </Link>
-                    <p className="tabular text-[13px] text-muted">
-                      {formatMoney(lead.budgetAmount, lead.currency)}, {lead.profileName}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <ScoreMeter score={lead.score} />
-                    {isSafeLinkHref(lead.jobUrl) && (
-                      <a
-                        href={lead.jobUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted hover:text-ink"
-                        aria-label={`Open job posting: ${lead.title}`}
-                      >
-                        <ExternalLink className="size-4" />
-                      </a>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
+                      <ExternalLink className="size-4" />
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
       <div>
         <Panel
