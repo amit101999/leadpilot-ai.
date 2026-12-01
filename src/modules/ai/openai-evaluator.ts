@@ -11,7 +11,6 @@ import { buildUserMessage, SYSTEM_INSTRUCTIONS } from "./prompts/v2";
  */
 export class OpenAiEvaluator implements AiEvaluator {
   readonly id = "openai";
-  readonly isMock = false;
   private client: OpenAI | null = null;
 
   readonly model: string;

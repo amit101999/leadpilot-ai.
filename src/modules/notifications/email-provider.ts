@@ -17,7 +17,6 @@ export interface OutboundEmail {
  */
 export interface EmailProvider {
   readonly id: string;
-  readonly isMock: boolean;
   checkConnection(): Promise<ProviderConnection>;
   send(message: OutboundEmail): Promise<SendOutcome>;
 }

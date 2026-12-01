@@ -38,7 +38,6 @@ interface ClientOptions {
  */
 export class ApolloClient implements CompanyDataProvider {
   readonly id = "apollo";
-  readonly isMock = false;
   private readonly fetchImpl: typeof fetch;
   private readonly sleep: (ms: number) => Promise<void>;
 

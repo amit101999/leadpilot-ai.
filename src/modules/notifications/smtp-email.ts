@@ -28,7 +28,6 @@ const NEVER_CONNECTED = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"]);
 /** SMTP delivery through any mail server (Gmail app password, Zoho Mail, a domain mailbox...). */
 export class SmtpEmailProvider implements EmailProvider {
   readonly id = "smtp";
-  readonly isMock = false;
   private transporter: Transporter | null = null;
 
   constructor(

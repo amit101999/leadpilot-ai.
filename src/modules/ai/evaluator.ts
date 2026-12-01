@@ -35,7 +35,6 @@ export interface AiEvaluation {
 export interface AiEvaluator {
   readonly id: string;
   readonly model: string;
-  readonly isMock: boolean;
   /** Throws AiProviderError on transport failure. */
   evaluate(input: EvaluationInput): Promise<AiEvaluation>;
   checkConfiguration(): { configured: boolean; message: string };
@@ -44,7 +43,7 @@ export interface AiEvaluator {
 }
 
 export interface AiConnection {
-  state: "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE" | "MOCK";
+  state: "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE";
   message: string;
 }
 

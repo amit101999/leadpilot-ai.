@@ -11,7 +11,7 @@ export type SendOutcome =
   | { kind: "uncertain"; error: string };
 
 export interface ProviderConnection {
-  state: "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE" | "MOCK";
+  state: "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE";
   message: string;
   missing?: string[];
 }

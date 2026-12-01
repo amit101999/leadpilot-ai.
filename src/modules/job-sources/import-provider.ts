@@ -53,7 +53,6 @@ export class ImportJobSourceProvider implements JobSourceProvider {
       ],
       supportsPagination: true,
       supportsJobDetails: false,
-      isMock: false,
     };
   }
 

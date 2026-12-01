@@ -19,7 +19,6 @@ export interface BrevoConfig {
  */
 export class BrevoEmailProvider implements EmailProvider {
   readonly id = "brevo";
-  readonly isMock = false;
 
   constructor(
     private readonly config: BrevoConfig,

@@ -21,10 +21,8 @@ export const runSnapshotSchema = z.object({
   configuration: profileConfigSchema,
   providers: z.object({
     jobSource: z.string(),
-    jobSourceIsMock: z.boolean(),
     ai: z.string(),
     aiModel: z.string(),
-    aiIsMock: z.boolean(),
   }),
   promptVersion: z.string(),
   rubricVersion: z.string(),
@@ -52,10 +50,8 @@ export function buildSnapshot(
     configuration: profileConfigSchema.parse(version.configuration) as ProfileConfig,
     providers: {
       jobSource: providers.jobSource.id,
-      jobSourceIsMock: providers.jobSource.getCapabilities().isMock,
       ai: providers.ai.id,
       aiModel: providers.ai.model,
-      aiIsMock: providers.ai.isMock,
     },
     promptVersion: PROMPT_VERSION,
     rubricVersion: RUBRIC_VERSION,

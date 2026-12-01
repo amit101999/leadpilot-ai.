@@ -269,7 +269,7 @@ split at 200 KB and 100 jobs, below the API's 256 KB body limit. The server appl
   against the running app: 30 jobs accepted, 0 invalid; the import run completed all seven stages (30 discovered,
   26 passed the hard filters, 26 scored by the **mock** AI, 1 qualified; no alert because no recipient was enabled).
   A second commit of the same jobs stored no duplicates (still 30) and kept the 8 jobs' client hires.
-- The import API, staging, follow-up runs, e-mail delivery and token rules are covered by
-  `tests/integration/imports.test.ts`; mapping and schedule by `tests/unit/upwork-import.test.ts`.
+- The import API, staging, follow-up runs, e-mail delivery and token rules were covered by automated tests until
+  local testing was removed on 2026-11-30; they are now checked only on the live site.
 - Not yet verified here: an uninterrupted agent run from search to import, real OpenAI scoring and a real alert
   e-mail (see the cloud status above and [PENDING.md](PENDING.md)).

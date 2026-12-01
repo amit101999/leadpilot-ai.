@@ -47,7 +47,7 @@ export async function startStep(ctx: RunContext): Promise<StageResponse> {
   }
 
   const connection = await provider.checkConnection();
-  const healthy = connection.state === "CONNECTED" || connection.state === "MOCK";
+  const healthy = connection.state === "CONNECTED";
   const now = new Date();
   // Same shape as the Integrations page's own checks (message shown as the result).
   const metadata = { provider: provider.id, missing: connection.missing ?? [], message: connection.message };
@@ -87,7 +87,6 @@ export async function startStep(ctx: RunContext): Promise<StageResponse> {
   await completeStage(db, run.id, "SOURCE_CHECK", {
     state: connection.state,
     message: connection.message,
-    isMock: provider.getCapabilities().isMock,
   });
   return respond(ctx, "start", "discover");
 }

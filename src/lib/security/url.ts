@@ -6,9 +6,6 @@
 /** Hosts a source is allowed to link to. Unknown sources have no allowed hosts (fail closed). */
 const SOURCE_URL_HOSTS: Record<string, readonly string[]> = {
   upwork: ["www.upwork.com", "upwork.com"],
-  // The mock source uses the reserved example.com domain so a mock URL can never
-  // be mistaken for (or collide with) a real Upwork posting.
-  mock: ["example.com"],
 };
 
 export type UrlValidation = { ok: true; url: string } | { ok: false; reason: string };

@@ -75,7 +75,7 @@ export class ApolloError extends Error {
 }
 
 export interface ApolloConnection {
-  state: "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE" | "MOCK";
+  state: "CONNECTED" | "NOT_CONFIGURED" | "NOT_AUTHORIZED" | "UNAVAILABLE";
   message: string;
 }
 
@@ -100,10 +100,9 @@ export type ApolloRateLimits = Record<
   { minute?: ApolloAllowance; hour?: ApolloAllowance; day?: ApolloAllowance }
 >;
 
-/** The company data source behind an interface, so tests use a fake and the app the real API. */
+/** The company data source (Apollo.io) behind an interface. */
 export interface CompanyDataProvider {
   readonly id: string;
-  readonly isMock: boolean;
   checkConfiguration(): { configured: boolean; message: string };
   /** Free credential check (no credits). */
   checkConnection(): Promise<ApolloConnection>;
