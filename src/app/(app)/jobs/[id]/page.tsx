@@ -6,6 +6,7 @@ import { Badge, StatusBadge, type BadgeTone } from "@/components/ui/badge";
 import { ScoreMeter } from "@/components/ui/score-meter";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ClientCard } from "@/components/jobs/client-card";
+import { RuleAssessment } from "@/components/jobs/rule-assessment";
 import { Facts, known } from "@/components/ui/facts";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
@@ -16,6 +17,7 @@ import { isSafeLinkHref } from "@/lib/security/url";
 import { formatMoney } from "@/lib/ui/format";
 import { uuidParam } from "@/lib/validation/common";
 import { getJobDetail } from "@/modules/jobs/queries";
+import type { StoredCheck } from "@/modules/qualification/rule-groups";
 
 export const metadata: Metadata = { title: "Job details" };
 
@@ -67,6 +69,8 @@ const qualificationLabel = (key: string) => {
 };
 interface RunJob {
   processingStatus: string;
+  hardCheckResults: StoredCheck[] | null;
+  rejectionReasons: string[] | null;
 }
 interface DimensionDetail {
   evidence: string[];
@@ -278,21 +282,31 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         description={
           latest
             ? "From the latest evaluation. The lead score blends the AI fit score (from the dimension scores and the profile's weights) with the rule-based Potential score."
-            : undefined
+            : latestRun
+              ? "From the profile's rules in the latest run. This job was not scored by AI."
+              : undefined
         }
         actions={
-          latest && (
+          latest ? (
             <>
               <ScoreMeter score={latest.score} size="lg" />
               <StatusBadge status={latest.tier ?? latest.decision} />
             </>
+          ) : (
+            latestRun && <StatusBadge status={latestRun.processingStatus} />
           )
         }
       >
         {!latest ? (
-          <EmptyState title="Not evaluated by AI">
-            Jobs that fail a rule are rejected before AI scoring, so they have no assessment.
-          </EmptyState>
+          latestRun ? (
+            <RuleAssessment
+              status={latestRun.processingStatus}
+              reasons={latestRun.rejectionReasons ?? []}
+              checks={latestRun.hardCheckResults ?? []}
+            />
+          ) : (
+            <EmptyState title="Not checked yet">No run has checked this job yet.</EmptyState>
+          )
         ) : (
           <div className="flex flex-col gap-4 px-4 py-4 text-sm">
             {latest.error && <p className="text-danger">AI error: {latest.error}</p>}
