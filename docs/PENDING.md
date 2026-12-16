@@ -21,7 +21,7 @@ nice to have.
 | First login                                     | ✅ Working 2026-11-17: sign-in with username `amit101999` (Render settings `ADMIN_USERNAME` / `ADMIN_PASSWORD`, deployed `0e18ac8`)                                                                                                                                                                                                                                                                                                                          |
 | Brevo (e-mail)                                  | ⚠️ Key and sender set in Render, but no e-mail sent yet; domain authentication missing                                                                                                                                                                                                                                                                                                                                                                       |
 | OpenAI (AI scoring)                             | ⚠️ Key set in Render, never tested live                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Upwork jobs → LeadPilot                         | ⚠️ 2026-12-16: moving to a new Claude account. New routine `trig_016ojwhxRYVkq9g2NmbTqd2z` created (hourly `18 * * * *`, disabled) with the Upwork connector checked; still needs the new import token and URL in the cloud environment, an API trigger copied to Render, a test run, enabling, and switching off the old account's routine (see `docs/upwork-sync.md`, "Status")                                                                            |
+| Upwork jobs → LeadPilot                         | ✅ 2026-12-16: hourly sync live on the new Claude account (routine `trig_016ojwhxRYVkq9g2NmbTqd2z`); test run imported 27 jobs, 5 lead e-mails sent. Open: API trigger for Fetch jobs, switch off the old account's routine, revoke the old import token (see `docs/upwork-sync.md`, "Status")                                                                                                                                                               |
 | Job source setting                              | ✅ `JOB_SOURCE_PROVIDER=import` live 2026-11-17 (deploy of `5359322`; since 2026-11-21 import is the only source and the setting is gone): every run uses only jobs from the Upwork sync; no demo jobs in production                                                                                                                                                                                                                                         |
 
 ---
@@ -59,6 +59,11 @@ automatic.
    (`docs/security.md`).
 
 ## Domain DNS (GoDaddy)
+
+> **Update 2026-12-16:** `peepalx.com` now uses **Cloudflare** nameservers (`pete`/`jule.ns.cloudflare.com`). The
+> `leads` record was missing there (site unreachable publicly since about 2026-12-03); CNAME `leads` →
+> `leadpilot-hcrz.onrender.com` (DNS only) was added in Cloudflare. Add new records in Cloudflare, not GoDaddy. The text
+> below is the earlier GoDaddy state.
 
 `peepalx.com` is served by GoDaddy's nameservers (checked 2026-11-17 with public DNS: `ns27.domaincontrol.com`,
 `ns28.domaincontrol.com`). The domain was added to Cloudflare, but its nameservers were never switched there, so
