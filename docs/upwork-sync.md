@@ -173,8 +173,19 @@ There is no lock file, so two runs could overlap if one takes over an hour; Lead
 already deduplicates jobs and queues imports while a run is active (`QUEUED`), so an overlap wastes Claude usage but does
 not create duplicates. The `.upwork-sync/` files live only in the temporary cloud copy.
 
-**Status (2026-11-17):** GitHub and the Upwork connector are available to routines; an end-to-end cloud run has not
-been verified yet. Running `/upwork-sync` by hand in Claude Code is the fallback.
+**Status (2026-12-16): moved to a new Claude account.** The routine now lives on the new claude.ai account as
+scheduled task `trig_016ojwhxRYVkq9g2NmbTqd2z` ("LeadPilot Upwork sync (hourly)", cron `18 * * * *` UTC, Sonnet 5.5,
+environment "Default", Upwork connector only, same allowed tools as above). Its saved prompt spells out the job, the
+Fetch jobs payload rule and the hard rules, and tells the agent to follow `.claude/skills/upwork-sync/SKILL.md`, so it
+does not depend on the `/upwork-sync` command being picked up. The Upwork connector on the new account was checked
+from Claude Code (`list_accounts` answers with the Freelancer account).
+
+Created **disabled**, and not yet run, because the new account still needs: a new import token (created by the
+`UPWORK_FETCH_OWNER_EMAIL` admin user) as `LEADPILOT_IMPORT_TOKEN` plus `LEADPILOT_URL` and network access to
+`leads.peepalx.com` in the cloud environment; an API trigger on the new routine, whose URL and token replace
+`CLAUDE_ROUTINE_FIRE_URL` / `CLAUDE_ROUTINE_FIRE_TOKEN` on Render; one test run; then enabling it. The old routine on
+the old account must be switched off afterwards so syncs do not run twice. Earlier history: the old routine ran
+end to end (Fetch jobs smoke test, 2026-11-29). Running `/upwork-sync` by hand in Claude Code is the fallback.
 
 ## What is imported
 
