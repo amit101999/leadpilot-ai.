@@ -189,9 +189,12 @@ Verified 2026-12-16 with a manual run: 16 keywords + feed searched, 50 jobs foun
 record, so `leads.peepalx.com` did not resolve publicly (NXDOMAIN) and every sync failed from about 2026-12-03 (the old
 token's last use). Fixed by adding CNAME `leads` → `leadpilot-hcrz.onrender.com`, DNS only, in Cloudflare.
 
-Still open: the new routine has no API trigger yet, so **Fetch jobs** still calls the old account's routine
-(`CLAUDE_ROUTINE_FIRE_*` on Render); the old routine on the old account must be switched off, and the old import
-token "Upwork sync" revoked. Running `/upwork-sync` by hand in Claude Code is the fallback.
+**Fetch jobs** moved too: the new routine's API trigger (created 2026-12-16) is set in `CLAUDE_ROUTINE_FIRE_URL` /
+`CLAUDE_ROUTINE_FIRE_TOKEN` on Render (deploy `dep-dchb45ks728c73cgc57g`). A click on the Zoho profile at 15:48 UTC started
+a run on the new account that used `context --profile` with the fetch request id. The old import token "Upwork sync" was
+revoked the same day. The old routine on the old account should still be switched off there: it can no longer import
+(its token is revoked) but would waste that account's usage. Running `/upwork-sync` by hand in Claude Code is the
+fallback.
 
 ## What is imported
 
