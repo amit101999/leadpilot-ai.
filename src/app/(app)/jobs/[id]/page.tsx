@@ -19,6 +19,8 @@ import { isSafeLinkHref } from "@/lib/security/url";
 import { formatMoney } from "@/lib/ui/format";
 import { uuidParam } from "@/lib/validation/common";
 import { getJobDetail } from "@/modules/jobs/queries";
+import { listDraftsForJob } from "@/modules/proposals/drafts";
+import { KIND_LABELS } from "@/modules/proposals/templates";
 import type { StoredCheck } from "@/modules/qualification/rule-groups";
 
 export const metadata: Metadata = { title: "Job details" };
@@ -138,6 +140,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   const qualifications = detail.qualifications as unknown as Qualification[];
   const latestRun = runs[0];
   const latest = qualifications[0];
+  const drafts = await listDraftsForJob(getDb(), actor, job.id);
 
   const fromUpworkSync = (job.sourceMetadata as { origin?: string } | null)?.origin === "upwork-mcp";
   const preferred = Object.entries(job.preferredQualifications ?? {});
@@ -186,6 +189,27 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           )}
         </div>
       </header>
+
+      {drafts.length > 0 && (
+        <Panel id="proposals" title="Proposals" description="Drafts written from this job in Proposal Studio">
+          <ul className="flex flex-col divide-y divide-line">
+            {drafts.map((d) => (
+              <li
+                key={d.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[13px]"
+              >
+                <Link href={`/proposals/${d.id}`} className="font-medium hover:text-accent hover:underline">
+                  {KIND_LABELS[d.kind]}
+                </Link>
+                <span className="flex items-center gap-2 text-muted">
+                  <StatusBadge status={d.status} />
+                  <Time value={d.createdAt} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <Panel

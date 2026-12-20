@@ -25,6 +25,8 @@ export interface JobRow {
   previouslySeen: boolean;
   score: number | null;
   notified: boolean;
+  /** At least one Proposal Studio draft was written from this job. */
+  drafted?: boolean;
 }
 
 const STATUSES = [
@@ -115,8 +117,11 @@ const columns: ColumnDef<JobRow, unknown>[] = [
     cell: ({ row }) => (
       <div className="flex flex-col items-start gap-1">
         {row.original.notified && <Badge tone="success">Alert sent</Badge>}
+        {row.original.drafted && <Badge tone="accent">Drafted</Badge>}
         {row.original.previouslySeen && <Badge>Seen before</Badge>}
-        {!row.original.notified && !row.original.previouslySeen && <span className="text-muted">New</span>}
+        {!row.original.notified && !row.original.previouslySeen && !row.original.drafted && (
+          <span className="text-muted">New</span>
+        )}
       </div>
     ),
   },

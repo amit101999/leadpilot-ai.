@@ -6,6 +6,7 @@ import type {
   companySearchRunStatus,
   contactJobStatus,
   draftKind,
+  draftSourceType,
   draftStatus,
   fetchRequestStatus,
   suppressionKind,
@@ -30,6 +31,7 @@ export type AiCallStatus = (typeof aiCallStatus.enumValues)[number];
 export type AiCallPurpose = (typeof aiCallPurpose.enumValues)[number];
 export type DraftKind = (typeof draftKind.enumValues)[number];
 export type DraftStatus = (typeof draftStatus.enumValues)[number];
+export type DraftSourceType = (typeof draftSourceType.enumValues)[number];
 export type CompanySearchRunStatus = (typeof companySearchRunStatus.enumValues)[number];
 export type CompanyResultStatus = (typeof companyResultStatus.enumValues)[number];
 export type FetchRequestStatus = (typeof fetchRequestStatus.enumValues)[number];

@@ -114,7 +114,17 @@ export const aiCallPurpose = pgEnum("ai_call_purpose", [
 export const draftKind = pgEnum("draft_kind", ["UPWORK_PROPOSAL", "COLD_EMAIL", "DIRECT_MESSAGE"]);
 
 /** Set by hand on the draft page. */
-export const draftStatus = pgEnum("draft_status", ["DRAFT", "SENT", "WON", "LOST"]);
+export const draftStatus = pgEnum("draft_status", [
+  "DRAFT",
+  "SENT",
+  "RESPONDED",
+  "NO_RESPONSE",
+  "CONVERTED",
+  "REJECTED",
+]);
+
+/** What a draft was written from: a saved job, a pasted job description, or pasted notes about a business. */
+export const draftSourceType = pgEnum("draft_source_type", ["JOB", "JOB_DESCRIPTION", "BUSINESS_INFO"]);
 
 export const draftMessageRole = pgEnum("draft_message_role", ["USER", "ASSISTANT"]);
 
@@ -1198,6 +1208,7 @@ export const proposalDrafts = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     kind: draftKind("kind").notNull(),
+    sourceType: draftSourceType("source_type").notNull(),
     status: draftStatus("status").notNull().default("DRAFT"),
     jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
     sourceTitle: text("source_title"),

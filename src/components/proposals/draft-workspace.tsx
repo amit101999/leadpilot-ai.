@@ -37,7 +37,14 @@ export interface DraftView {
   retrieved: { projectId: string; title: string; similarity: number | null }[];
 }
 
-const STATUSES = ["DRAFT", "SENT", "WON", "LOST"] as const;
+const STATUSES = [
+  { value: "DRAFT", label: "Draft" },
+  { value: "SENT", label: "Sent" },
+  { value: "RESPONDED", label: "Responded" },
+  { value: "NO_RESPONSE", label: "No response" },
+  { value: "CONVERTED", label: "Converted" },
+  { value: "REJECTED", label: "Rejected" },
+] as const;
 
 export function DraftWorkspace({
   draft,
@@ -225,14 +232,14 @@ export function DraftWorkspace({
             {canEdit ? (
               STATUSES.map((s) => (
                 <Button
-                  key={s}
+                  key={s.value}
                   size="sm"
-                  variant={draft.status === s ? "primary" : "secondary"}
-                  aria-pressed={draft.status === s}
+                  variant={draft.status === s.value ? "primary" : "secondary"}
+                  aria-pressed={draft.status === s.value}
                   disabled={busy !== null}
-                  onClick={() => draft.status !== s && setStatus(s)}
+                  onClick={() => draft.status !== s.value && setStatus(s.value)}
                 >
-                  {s.charAt(0) + s.slice(1).toLowerCase()}
+                  {s.label}
                 </Button>
               ))
             ) : (
