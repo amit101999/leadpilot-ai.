@@ -92,6 +92,20 @@
       "when": 1797700623312,
       "tag": "0012_proposal_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797772361326,
+      "tag": "0013_project_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797772375905,
+      "tag": "0014_drop_old_project_fields",
+      "breakpoints": true
     }
   ]
 }

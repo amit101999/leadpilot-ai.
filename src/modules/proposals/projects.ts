@@ -41,12 +41,8 @@ const httpUrl = z
 export const projectInputSchema = z.object({
   title: z.string().trim().min(1).max(160),
   industry: shortText(120),
-  problem: z.string().trim().min(1).max(4000),
-  solution: z.string().trim().min(1).max(4000),
-  outcomes: shortText(2000),
-  duration: shortText(80),
+  description: z.string().trim().min(1).max(8000),
   stack: tagList,
-  tags: tagList,
   links: z.array(httpUrl).max(10).default([]),
 });
 export type ProjectInput = z.input<typeof projectInputSchema>;
@@ -56,11 +52,8 @@ export function embeddingText(p: PastProject): string {
   return [
     `Project: ${p.title}`,
     p.industry ? `Industry: ${p.industry}` : null,
-    `Problem: ${p.problem}`,
-    `Solution: ${p.solution}`,
-    p.outcomes ? `Outcomes: ${p.outcomes}` : null,
+    p.description,
     p.stack.length ? `Stack: ${p.stack.join(", ")}` : null,
-    p.tags.length ? `Tags: ${p.tags.join(", ")}` : null,
   ]
     .filter(Boolean)
     .join("\n");

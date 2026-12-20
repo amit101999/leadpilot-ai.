@@ -14,7 +14,6 @@ export interface TemplateValue {
   example: string | null;
   minWords: number;
   maxWords: number;
-  signature: string | null;
 }
 
 /** Edits one house template. Read-only for viewers. */
@@ -38,7 +37,6 @@ export function TemplateEditor({ template, canEdit }: { template: TemplateValue;
           example: value.example || null,
           minWords: value.minWords,
           maxWords: value.maxWords,
-          signature: value.signature || null,
         },
       });
       toast.success(`${value.name} saved`);
@@ -112,15 +110,6 @@ export function TemplateEditor({ template, canEdit }: { template: TemplateValue;
             onChange={(e) => setValue({ ...value, example: e.target.value })}
             className="min-h-32"
             maxLength={6000}
-          />
-        </Field>
-        <Field id={id("signature")} label="Signature (optional)" error={errors.signature}>
-          <Textarea
-            id={id("signature")}
-            value={value.signature ?? ""}
-            onChange={(e) => setValue({ ...value, signature: e.target.value })}
-            className="min-h-16"
-            maxLength={500}
           />
         </Field>
       </fieldset>

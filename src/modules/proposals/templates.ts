@@ -30,13 +30,6 @@ export const templateInputSchema = z
       .transform((v) => v || null),
     minWords: z.number().int().min(10).max(1000),
     maxWords: z.number().int().min(10).max(1000),
-    signature: z
-      .string()
-      .trim()
-      .max(500)
-      .nullable()
-      .default(null)
-      .transform((v) => v || null),
   })
   .refine((t) => t.maxWords >= t.minWords, { path: ["maxWords"], message: "must be at least the minimum" });
 

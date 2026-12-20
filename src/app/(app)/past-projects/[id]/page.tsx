@@ -37,12 +37,8 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
           initial={{
             title: project.title,
             industry: project.industry ?? "",
-            problem: project.problem,
-            solution: project.solution,
-            outcomes: project.outcomes ?? "",
-            duration: project.duration ?? "",
+            description: project.description,
             stack: project.stack,
-            tags: project.tags,
             links: project.links,
           }}
         />

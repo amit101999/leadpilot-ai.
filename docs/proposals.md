@@ -31,13 +31,13 @@ opens `/proposals/new?jobId=…`.
 
 ## Features
 
-- **Past projects**: add and edit (title, industry, problem, solution, outcomes, duration, stack, tags, links).
+- **Past projects**: add and edit (title, industry, one free-text project description, tech stack, links). Until 2026-12-20 a project had separate problem, solution, outcomes, duration and tag fields; migration `0013` merged them into the description and `0014` dropped them.
   There is no delete, enforced by a database trigger, because drafts cite projects. Each save embeds the
   project. If embedding fails the save still stands, the project shows "Not indexed", and it is retried before
   the next draft or with "Index now".
 - **Templates**: one per kind (Upwork proposal 150-250 words, cold e-mail 80-120 words with a subject line,
   direct message 25-60 words), seeded by the migration as starters. Edit the structure, word range, an example
-  in your format and a signature on `/proposal-templates`.
+  in your format on `/proposal-templates`. There is no separate signature field (removed 2026-12-20); write a sign-off into the instructions or the example if you want one.
 - **Drafts**: written from pasted text or a saved job. The job text is copied into the draft so later job updates
   never change it. A draft has a body, a subject line (e-mail only), 2-3 questions for the client, and the cited
   projects with a reason for each. Copy buttons are on the page.
@@ -76,7 +76,7 @@ server, so there are no GET endpoints.
 | `POST`  | `/api/past-projects`              | OPERATOR+ | Project fields → `{ project, indexError }` (201)                            |
 | `PATCH` | `/api/past-projects/:id`          | OPERATOR+ | Project fields (full replace) → `{ project, indexError }`                   |
 | `POST`  | `/api/past-projects/index`        | OPERATOR+ | → `{ embedded, error }`                                                     |
-| `PUT`   | `/api/proposal-templates/:kind`   | OPERATOR+ | `{ name, instructions, example?, minWords, maxWords, signature? }`          |
+| `PUT`   | `/api/proposal-templates/:kind`   | OPERATOR+ | `{ name, instructions, example?, minWords, maxWords }`                      |
 | `POST`  | `/api/proposal-drafts`            | OPERATOR+ | `{ kind, jobId? , sourceTitle?, sourceText? }` → `{ draftId, error }` (201) |
 | `POST`  | `/api/proposal-drafts/:id/retry`  | OPERATOR+ | Writes version 1 again for a draft whose generation failed                  |
 | `POST`  | `/api/proposal-drafts/:id/refine` | OPERATOR+ | `{ message }` → `{ version, refinementsLeft }`                              |

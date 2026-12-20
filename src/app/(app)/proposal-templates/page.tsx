@@ -32,7 +32,6 @@ export default async function TemplatesPage() {
               example: t.example,
               minWords: t.minWords,
               maxWords: t.maxWords,
-              signature: t.signature,
             }}
           />
         </Panel>
