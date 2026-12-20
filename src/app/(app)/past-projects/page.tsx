@@ -43,8 +43,8 @@ export default async function PastProjectsPage() {
       <Panel id="projects" title={`Projects (${projects.length})`}>
         {projects.length === 0 ? (
           <EmptyState title="No past projects yet">
-            Add the projects you have delivered: the problem, what you built and the result. Drafts cite only
-            these.
+            Add the projects you have delivered: what the client needed, what you built and the result. Drafts
+            cite only these.
           </EmptyState>
         ) : (
           <div className="relative overflow-x-auto">

@@ -1131,15 +1131,9 @@ export const pastProjects = pgTable("past_projects", {
   id: uuid("id").primaryKey().defaultRandom(),
   title: text("title").notNull(),
   industry: text("industry"),
-  problem: text("problem").notNull(),
-  solution: text("solution").notNull(),
-  outcomes: text("outcomes"),
-  duration: text("duration"),
+  /** Everything about the project in one text: the need, what was built, results. */
+  description: text("description").notNull(),
   stack: jsonb("stack")
-    .$type<string[]>()
-    .notNull()
-    .default(sql`'[]'::jsonb`),
-  tags: jsonb("tags")
     .$type<string[]>()
     .notNull()
     .default(sql`'[]'::jsonb`),
@@ -1179,7 +1173,6 @@ export const proposalTemplates = pgTable(
     example: text("example"),
     minWords: integer("min_words").notNull(),
     maxWords: integer("max_words").notNull(),
-    signature: text("signature"),
     language: text("language").notNull().default("en"),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
