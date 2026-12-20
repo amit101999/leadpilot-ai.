@@ -14,6 +14,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -98,6 +99,24 @@ export const aiCallStatus = pgEnum("ai_call_status", [
   "RATE_LIMIT",
   "PROVIDER_ERROR",
 ]);
+
+/** What an AI call was for. Rows from before the column existed are JOB_EVALUATION or COMPANY_CHECK. */
+export const aiCallPurpose = pgEnum("ai_call_purpose", [
+  "JOB_EVALUATION",
+  "COMPANY_CHECK",
+  "PROJECT_EMBEDDING",
+  "SOURCE_EMBEDDING",
+  "DRAFT",
+  "REFINE",
+]);
+
+/** Proposal Studio output types. */
+export const draftKind = pgEnum("draft_kind", ["UPWORK_PROPOSAL", "COLD_EMAIL", "DIRECT_MESSAGE"]);
+
+/** Set by hand on the draft page. */
+export const draftStatus = pgEnum("draft_status", ["DRAFT", "SENT", "WON", "LOST"]);
+
+export const draftMessageRole = pgEnum("draft_message_role", ["USER", "ASSISTANT"]);
 
 /** Alerts are sent by e-mail. */
 export const notificationChannel = pgEnum("notification_channel", ["EMAIL"]);
@@ -603,6 +622,10 @@ export const aiCalls = pgTable(
     runId: uuid("run_id").references(() => agentRuns.id, { onDelete: "set null" }),
     jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
     profileId: uuid("profile_id").references(() => searchProfiles.id, { onDelete: "set null" }),
+    purpose: aiCallPurpose("purpose").notNull().default("JOB_EVALUATION"),
+    /** Proposal Studio links: the draft a DRAFT/REFINE/SOURCE_EMBEDDING call served, or the embedded project. */
+    draftId: uuid("draft_id").references(() => proposalDrafts.id, { onDelete: "set null" }),
+    pastProjectId: uuid("past_project_id").references(() => pastProjects.id, { onDelete: "set null" }),
     /** Evaluator id: "openai" or "mock". Reports exclude mock rows. */
     provider: text("provider").notNull(),
     /** Snapshot reported by the provider, or the configured model when the call failed. */
@@ -623,6 +646,8 @@ export const aiCalls = pgTable(
   (t) => [
     index("ai_calls_created_idx").on(t.createdAt),
     index("ai_calls_run_idx").on(t.runId),
+    index("ai_calls_purpose_created_idx").on(t.purpose, t.createdAt),
+    index("ai_calls_draft_idx").on(t.draftId),
     check("ai_calls_attempt_chk", sql`${t.attempt} >= 1`),
     check("ai_calls_latency_chk", sql`${t.latencyMs} >= 0`),
   ],
@@ -1092,4 +1117,163 @@ export const contactSuppressions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("contact_suppressions_owner_value_uq").on(t.ownerUserId, t.value)],
+);
+
+// ---------------------------------------------------------------------------
+// Proposal Studio: past projects, their embeddings, templates and drafts
+// ---------------------------------------------------------------------------
+
+/** Dimensions of project and source embeddings (text-embedding-3-* are asked for exactly this many). */
+export const EMBEDDING_DIMENSIONS = 1536;
+
+/** Work the team has delivered. Never deleted: drafts cite projects, and history must keep reading correctly. */
+export const pastProjects = pgTable("past_projects", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  industry: text("industry"),
+  problem: text("problem").notNull(),
+  solution: text("solution").notNull(),
+  outcomes: text("outcomes"),
+  duration: text("duration"),
+  stack: jsonb("stack")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  tags: jsonb("tags")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  links: jsonb("links")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * One embedding per project. content_hash is the hash of the exact text that was embedded, so a project is
+ * re-embedded only when that text (or the model) changes. A missing row means "not indexed yet".
+ */
+export const projectEmbeddings = pgTable("project_embeddings", {
+  projectId: uuid("project_id")
+    .primaryKey()
+    .references(() => pastProjects.id, { onDelete: "cascade" }),
+  model: text("model").notNull(),
+  contentHash: text("content_hash").notNull(),
+  embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+  updatedAt: updatedAt(),
+});
+
+/** House style per output type: one editable template per kind, seeded by the migration. */
+export const proposalTemplates = pgTable(
+  "proposal_templates",
+  {
+    kind: draftKind("kind").primaryKey(),
+    name: text("name").notNull(),
+    /** Structure, tone and must-include rules, written for the model. */
+    instructions: text("instructions").notNull(),
+    /** Optional sample in the house format; the model copies its shape, never its facts. */
+    example: text("example"),
+    minWords: integer("min_words").notNull(),
+    maxWords: integer("max_words").notNull(),
+    signature: text("signature"),
+    language: text("language").notNull().default("en"),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      "proposal_templates_words_chk",
+      sql`${t.minWords} >= 10 and ${t.maxWords} >= ${t.minWords} and ${t.maxWords} <= 1000`,
+    ),
+  ],
+);
+
+export interface RetrievedProject {
+  projectId: string;
+  title: string;
+  /** Cosine similarity, 0-1 (higher is closer); null for a project the user named in a refine message. */
+  similarity: number | null;
+}
+
+/** A draft: its input (copied, so later job edits never change it) and the projects retrieved for it. */
+export const proposalDrafts = pgTable(
+  "proposal_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: draftKind("kind").notNull(),
+    status: draftStatus("status").notNull().default("DRAFT"),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    sourceTitle: text("source_title"),
+    sourceText: text("source_text").notNull(),
+    /** Projects the model may cite, in rank order. Grows when a refine message names another project. */
+    retrieved: jsonb("retrieved")
+      .$type<RetrievedProject[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    refinementCount: integer("refinement_count").notNull().default(0),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("proposal_drafts_created_idx").on(t.createdAt),
+    index("proposal_drafts_job_idx").on(t.jobId),
+    check("proposal_drafts_refinements_chk", sql`${t.refinementCount} >= 0`),
+  ],
+);
+
+export interface DraftCitation {
+  projectId: string;
+  /** Title when the version was written, so the version reads correctly after the project is renamed. */
+  title: string;
+  reason: string;
+}
+
+export interface DraftContent {
+  /** E-mail subject line; null for other kinds. */
+  subject: string | null;
+  body: string;
+  questions: string[];
+  citations: DraftCitation[];
+}
+
+/** Every generated text is a new immutable version: 1 from Generate, then one per refine message. */
+export const draftVersions = pgTable(
+  "draft_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftId: uuid("draft_id")
+      .notNull()
+      .references(() => proposalDrafts.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    content: jsonb("content").$type<DraftContent>().notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("draft_versions_draft_version_uq").on(t.draftId, t.version),
+    check("draft_versions_version_chk", sql`${t.version} >= 1`),
+  ],
+);
+
+/** The refine chat under a draft. An assistant message points at the version it produced. */
+export const draftMessages = pgTable(
+  "draft_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftId: uuid("draft_id")
+      .notNull()
+      .references(() => proposalDrafts.id, { onDelete: "cascade" }),
+    role: draftMessageRole("role").notNull(),
+    content: text("content").notNull(),
+    versionId: uuid("version_id").references(() => draftVersions.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("draft_messages_draft_created_idx").on(t.draftId, t.createdAt)],
 );

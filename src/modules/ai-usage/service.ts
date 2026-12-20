@@ -1,7 +1,13 @@
 import { sql, type SQL } from "drizzle-orm";
 import { hasRole, ownerFilter, requireRole, type Actor } from "@/lib/auth/authorization";
 import type { Database } from "@/lib/database/client";
-import type { AiCallStatus } from "@/types/domain";
+import { PROPOSAL_PURPOSES } from "@/modules/proposals/budget";
+import type { AiCallPurpose, AiCallStatus } from "@/types/domain";
+
+const proposalPurposes = sql.join(
+  PROPOSAL_PURPOSES.map((p) => sql`${p}`),
+  sql`, `,
+);
 
 export const USAGE_RANGES = ["7", "30", "90"] as const;
 export type UsageRange = (typeof USAGE_RANGES)[number];
@@ -15,9 +21,11 @@ const RECENT_LIMIT = 25;
 function visibleCalls(actor: Actor, days: number): SQL {
   const owner = ownerFilter(actor);
   const since = sql`c.created_at >= now() - make_interval(days => ${days}::int)`;
+  // Proposal Studio data (projects, drafts) is shared by the whole team, so its calls are visible to everyone.
   return owner
-    ? sql`select c.* from ai_calls c join search_profiles p on p.id = c.profile_id
-          where c.provider <> 'mock' and ${since} and p.owner_user_id = ${owner}`
+    ? sql`select c.* from ai_calls c left join search_profiles p on p.id = c.profile_id
+          where c.provider <> 'mock' and ${since}
+            and (p.owner_user_id = ${owner} or c.purpose in (${proposalPurposes}))`
     : sql`select c.* from ai_calls c where c.provider <> 'mock' and ${since}`;
 }
 
@@ -41,7 +49,8 @@ export async function getAiUsage(db: Database, actor: Actor, range: UsageRange) 
   const [totals] = await db.execute(sql`
     select count(*)::int as calls,
            count(*) filter (where status <> 'SUCCESS')::int as failed,
-           count(distinct job_id)::int as jobs,
+           count(distinct job_id) filter (where purpose = 'JOB_EVALUATION')::int as jobs,
+           coalesce(sum(cost_micro_usd) filter (where purpose = 'JOB_EVALUATION'), 0)::text as job_cost,
            coalesce(sum(input_tokens), 0)::bigint::text as input_tokens,
            coalesce(sum(cached_input_tokens), 0)::bigint::text as cached_input_tokens,
            coalesce(sum(output_tokens), 0)::bigint::text as output_tokens,
@@ -81,13 +90,22 @@ export async function getAiUsage(db: Database, actor: Actor, range: UsageRange) 
            coalesce(sum(c.input_tokens + c.output_tokens), 0)::bigint::text as tokens,
            coalesce(sum(c.cost_micro_usd), 0)::text as cost
     from (${calls}) c left join search_profiles p on p.id = c.profile_id
+    where c.purpose = 'JOB_EVALUATION'
     group by c.profile_id, p.name order by sum(c.cost_micro_usd) desc nulls last, count(*) desc`);
 
   const recent = await db.execute(sql`
-    select c.id, c.created_at, c.model, c.status, c.attempt, c.http_status, c.latency_ms,
+    select c.id, c.created_at, c.model, c.purpose, c.draft_id, c.status, c.attempt, c.http_status, c.latency_ms,
            c.input_tokens, c.output_tokens, c.cost_micro_usd::text as cost, c.run_id, c.job_id, j.title
     from (${calls}) c left join jobs j on j.id = c.job_id
     order by c.created_at desc limit ${RECENT_LIMIT}`);
+
+  const byPurpose = await db.execute(sql`
+    select purpose,
+           count(*)::int as calls,
+           count(*) filter (where status <> 'SUCCESS')::int as failed,
+           coalesce(sum(input_tokens + output_tokens), 0)::bigint::text as tokens,
+           coalesce(sum(cost_micro_usd), 0)::text as cost
+    from (${calls}) c group by purpose order by sum(cost_micro_usd) desc nulls last, count(*) desc`);
 
   // Qualified leads of every run that made a call in the window, for cost per lead. A run that straddles the
   // window start counts all its leads, so cost per lead is slightly understated at the window's edge.
@@ -97,6 +115,8 @@ export async function getAiUsage(db: Database, actor: Actor, range: UsageRange) 
       and q.run_id in (select distinct run_id from (${calls}) c where run_id is not null)`);
 
   const cost = micro(totals, "cost");
+  // Per-job and per-lead figures use job-scoring spend only; drafts and company checks are not part of it.
+  const jobCost = micro(totals, "job_cost");
   const jobs = int(totals, "jobs");
   const qualified = int(leads, "qualified");
   return {
@@ -113,8 +133,8 @@ export async function getAiUsage(db: Database, actor: Actor, range: UsageRange) 
       unpricedCalls: int(totals, "unpriced"),
       latencyP50Ms: totals?.p50 == null ? null : Number(totals.p50),
       latencyP95Ms: totals?.p95 == null ? null : Number(totals.p95),
-      costPerJobMicroUsd: jobs > 0 ? cost / BigInt(jobs) : null,
-      costPerLeadMicroUsd: qualified > 0 ? cost / BigInt(qualified) : null,
+      costPerJobMicroUsd: jobs > 0 ? jobCost / BigInt(jobs) : null,
+      costPerLeadMicroUsd: qualified > 0 ? jobCost / BigInt(qualified) : null,
     },
     daily: daily.map((r) => ({
       day: String(r.day),
@@ -132,6 +152,13 @@ export async function getAiUsage(db: Database, actor: Actor, range: UsageRange) 
       unpricedCalls: int(r, "unpriced"),
       avgLatencyMs: int(r, "avg_latency"),
     })),
+    byPurpose: byPurpose.map((r) => ({
+      purpose: r.purpose as AiCallPurpose,
+      calls: int(r, "calls"),
+      failed: int(r, "failed"),
+      tokens: int(r, "tokens"),
+      costMicroUsd: micro(r, "cost"),
+    })),
     byProfile: byProfile.map((r) => ({
       profileId: r.profile_id === null ? null : String(r.profile_id),
       name: r.name === null ? null : String(r.name),
@@ -143,6 +170,8 @@ export async function getAiUsage(db: Database, actor: Actor, range: UsageRange) 
       id: String(r.id),
       createdAt: r.created_at as Date | string,
       model: String(r.model),
+      purpose: r.purpose as AiCallPurpose,
+      draftId: r.draft_id === null ? null : String(r.draft_id),
       status: r.status as AiCallStatus,
       attempt: int(r, "attempt"),
       httpStatus: nullableInt(r, "http_status"),

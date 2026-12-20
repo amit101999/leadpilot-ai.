@@ -85,6 +85,13 @@
       "when": 1795933796687,
       "tag": "0011_fetch_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797700623312,
+      "tag": "0012_proposal_studio",
+      "breakpoints": true
     }
   ]
 }

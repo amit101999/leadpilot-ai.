@@ -1,9 +1,12 @@
 import type {
+  aiCallPurpose,
   aiCallStatus,
   budgetType,
   companyResultStatus,
   companySearchRunStatus,
   contactJobStatus,
+  draftKind,
+  draftStatus,
   fetchRequestStatus,
   suppressionKind,
   integrationState,
@@ -24,6 +27,9 @@ export type QualificationDecision = (typeof qualificationDecision.enumValues)[nu
 export type NotificationStatus = (typeof notificationStatus.enumValues)[number];
 export type IntegrationState = (typeof integrationState.enumValues)[number];
 export type AiCallStatus = (typeof aiCallStatus.enumValues)[number];
+export type AiCallPurpose = (typeof aiCallPurpose.enumValues)[number];
+export type DraftKind = (typeof draftKind.enumValues)[number];
+export type DraftStatus = (typeof draftStatus.enumValues)[number];
 export type CompanySearchRunStatus = (typeof companySearchRunStatus.enumValues)[number];
 export type CompanyResultStatus = (typeof companyResultStatus.enumValues)[number];
 export type FetchRequestStatus = (typeof fetchRequestStatus.enumValues)[number];

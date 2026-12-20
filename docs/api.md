@@ -141,21 +141,28 @@ Searches, runs, results and the Excel export under `/api/company-searches/**` an
 delete) under `/api/company-search-runs/:id/contacts/**` and the do-not-contact list under
 `/api/contact-suppressions/**`: [company-leads.md](company-leads.md#contacts-api).
 
+### Proposal Studio
+
+Past projects, templates, drafts and the refine chat under `/api/past-projects/**`, `/api/proposal-templates/**`
+and `/api/proposal-drafts/**` (OPERATOR+ to change, shared by the team). The full table is in
+[proposals.md](proposals.md#api). New error codes: `BUDGET_EXCEEDED` (409), `AI_UNAVAILABLE` (503).
+
 ## Rate limits
 
 Fixed windows stored in Postgres (`src/lib/security/rate-limit.ts`), so they hold across app instances.
 
-| Rule                | Limit             | Counted per                    |
-| ------------------- | ----------------- | ------------------------------ |
-| Login               | 10 per 15 minutes | client IP, and e-mail (hashed) |
-| Password change     | 5 per 15 minutes  | user                           |
-| Start run           | 10 per minute     | user                           |
-| Notification retry  | 20 per minute     | user                           |
-| Test e-mail         | 3 per 10 minutes  | user                           |
-| Integration check   | 20 per minute     | user                           |
-| CSV export          | 10 per minute     | user                           |
-| Import API          | 60 per minute     | import token                   |
-| Create import token | 10 per hour       | user                           |
+| Rule                | Limit             | Counted per                      |
+| ------------------- | ----------------- | -------------------------------- |
+| Login               | 10 per 15 minutes | client IP, and e-mail (hashed)   |
+| Password change     | 5 per 15 minutes  | user                             |
+| Start run           | 10 per minute     | user                             |
+| Notification retry  | 20 per minute     | user                             |
+| Test e-mail         | 3 per 10 minutes  | user                             |
+| Integration check   | 20 per minute     | user                             |
+| CSV export          | 10 per minute     | user                             |
+| Import API          | 60 per minute     | import token                     |
+| Create import token | 10 per hour       | user                             |
+| Proposal AI calls   | 30 per hour       | user (Generate, Try again, chat) |
 
 ## Not implemented
 

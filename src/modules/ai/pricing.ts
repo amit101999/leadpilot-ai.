@@ -34,6 +34,9 @@ const PRICES: Record<string, ModelPrice> = {
   // Deprecated by OpenAI but still served; the production model as of 2026-11-28
   // (https://developers.openai.com/api/docs/models/gpt-4o-mini).
   "gpt-4o-mini": { input: usd("0.15"), cachedInput: usd("0.075"), output: usd("0.60") },
+  // Embeddings bill input only (Proposal Studio), checked 2026-12-19 on developers.openai.com/api/docs/pricing.
+  "text-embedding-3-small": { input: usd("0.02"), cachedInput: usd("0.02"), output: 0n },
+  "text-embedding-3-large": { input: usd("0.13"), cachedInput: usd("0.13"), output: 0n },
 };
 
 /** Dated snapshots ("gpt-6.1-sol-2026-05-01") are billed like their base model. */

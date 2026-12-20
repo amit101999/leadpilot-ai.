@@ -17,17 +17,17 @@ AI model, e-mail) sit behind provider interfaces (`src/modules/providers.ts`). T
 
 ## Code layout
 
-| Path                       | Responsibility                                                                                                                                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/(app)/**`         | Signed-in pages (server components load data; client components handle interaction)                                                                                                                                             |
-| `src/app/login`            | Sign-in page                                                                                                                                                                                                                    |
-| `src/app/api/**`           | Thin route handlers: parse and validate input, call a module, return JSON                                                                                                                                                       |
-| `src/proxy.ts`             | Redirects signed-out page requests to `/login?next=…` (Next.js 16 "proxy", formerly middleware)                                                                                                                                 |
-| `src/modules/*`            | Business logic per domain: `profiles`, `runs` (engine), `qualification`, `ai`, `ai-usage`, `apollo`, `company-search`, `notifications`, `job-sources`, `jobs`, `dashboard`, `exports`, `audit`, `integrations`, `auth`, `users` |
-| `src/modules/providers.ts` | Builds the real providers (import source, OpenAI, SMTP or Brevo)                                                                                                                                                                |
-| `src/lib/*`                | Shared infrastructure: env validation, database client and schema, auth, HTTP wrappers, security helpers, money, logging, UI helpers                                                                                            |
-| `src/components/**`        | React components per page area, plus `ui/` primitives                                                                                                                                                                           |
-| `database/`                | Migrations (`migrations/`), migrate runner, seed                                                                                                                                                                                |
+| Path                       | Responsibility                                                                                                                                                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/(app)/**`         | Signed-in pages (server components load data; client components handle interaction)                                                                                                                                                          |
+| `src/app/login`            | Sign-in page                                                                                                                                                                                                                                 |
+| `src/app/api/**`           | Thin route handlers: parse and validate input, call a module, return JSON                                                                                                                                                                    |
+| `src/proxy.ts`             | Redirects signed-out page requests to `/login?next=…` (Next.js 16 "proxy", formerly middleware)                                                                                                                                              |
+| `src/modules/*`            | Business logic per domain: `profiles`, `runs` (engine), `qualification`, `ai`, `ai-usage`, `apollo`, `company-search`, `notifications`, `job-sources`, `jobs`, `dashboard`, `exports`, `audit`, `integrations`, `auth`, `users`, `proposals` |
+| `src/modules/providers.ts` | Builds the real providers (import source, OpenAI, SMTP or Brevo)                                                                                                                                                                             |
+| `src/lib/*`                | Shared infrastructure: env validation, database client and schema, auth, HTTP wrappers, security helpers, money, logging, UI helpers                                                                                                         |
+| `src/components/**`        | React components per page area, plus `ui/` primitives                                                                                                                                                                                        |
+| `database/`                | Migrations (`migrations/`), migrate runner, seed                                                                                                                                                                                             |
 
 Route handlers use one of the wrappers from `src/lib/http/api.ts`: `userRoute(minRole, …)` (session cookie, role
 check, same-origin check on state-changing methods) and `publicRoute` (login, logout, health); the import API uses `tokenRoute` (Bearer import token). The wrappers also attach a request id and turn
@@ -130,6 +130,16 @@ evaluateOne() (src/modules/runs/engine/evaluation.ts)
   lead, p50/p95 latency, a daily cost chart, breakdowns by model and by profile, and the 25 latest calls. The
   dashboard header shows the 30-day spend. Non-admins see only calls for profiles they own.
 - Calls made before this feature existed were never recorded and cannot be backfilled.
+
+Since migration `0012` every row also has a `purpose` (`JOB_EVALUATION`, `COMPANY_CHECK`, `PROJECT_EMBEDDING`,
+`SOURCE_EMBEDDING`, `DRAFT`, `REFINE`). Cost per job and per lead count job scoring only, the "By profile" table
+lists job scoring only, and a "By purpose" table shows everything. Proposal Studio calls are visible to every
+operator (the data is shared).
+
+## Proposal Studio
+
+RAG drafting from past projects: pgvector search in Neon, OpenAI embeddings and Responses API, a monthly cost
+cap, and a versioned refine chat. Flow, settings, API and limits: [proposals.md](proposals.md).
 
 ## Company Leads (Apollo.io)
 

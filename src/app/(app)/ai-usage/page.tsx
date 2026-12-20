@@ -16,11 +16,21 @@ import { formatCount, formatMicroUsd, shortId } from "@/lib/ui/format";
 import { q } from "@/lib/validation/common";
 import { parseSearchParams, type RawSearchParams } from "@/lib/validation/search-params";
 import { getAiUsage, USAGE_RANGES } from "@/modules/ai-usage/service";
+import { getBudget } from "@/modules/proposals/budget";
 import { getProviders } from "@/modules/providers";
 
 export const metadata: Metadata = { title: "AI Usage" };
 
 const query = z.object({ days: q.enumOf(USAGE_RANGES) });
+
+const PURPOSE_LABELS: Record<string, string> = {
+  JOB_EVALUATION: "Job scoring",
+  COMPANY_CHECK: "Company relevance check",
+  PROJECT_EMBEDDING: "Proposals: project embedding",
+  SOURCE_EMBEDDING: "Proposals: job-text embedding",
+  DRAFT: "Proposals: first draft",
+  REFINE: "Proposals: chat changes",
+};
 
 const ms = (value: number | null) => (value === null ? "–" : `${formatCount(value)} ms`);
 
@@ -29,7 +39,8 @@ export default async function AiUsagePage({ searchParams }: { searchParams: Prom
   // Spend data is for operators and admins; viewers get a plain not-found page.
   if (!hasRole(actor, "OPERATOR")) notFound();
   const { days = "30" } = parseSearchParams(query, await searchParams);
-  const data = await getAiUsage(getDb(), actor, days);
+  const db = getDb();
+  const [data, budget] = await Promise.all([getAiUsage(db, actor, days), getBudget(db)]);
   const t = data.totals;
   const aiConfig = getProviders().ai.checkConfiguration();
 
@@ -123,6 +134,52 @@ export default async function AiUsagePage({ searchParams }: { searchParams: Prom
             }))}
           />
         </div>
+      </Panel>
+
+      <Panel
+        id="by-purpose"
+        title="By purpose"
+        description={`Proposal Studio this month (UTC): ${formatMicroUsd(budget.spentMicroUsd)} of the ${formatMicroUsd(budget.capMicroUsd)} cap${budget.exceeded ? ", cap reached" : ""}.`}
+      >
+        {data.byPurpose.length === 0 ? (
+          <EmptyState title="No AI calls in this period" />
+        ) : (
+          <div className="relative overflow-x-auto">
+            <table className="tabular w-full text-left text-[13px]">
+              <caption className="sr-only">AI usage by purpose</caption>
+              <thead className="text-muted">
+                <tr className="border-b border-line">
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Purpose
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Calls
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Failed
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Tokens
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Est. cost
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.byPurpose.map((p) => (
+                  <tr key={p.purpose} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2">{PURPOSE_LABELS[p.purpose] ?? p.purpose}</td>
+                    <td className="px-4 py-2 text-right">{formatCount(p.calls)}</td>
+                    <td className="px-4 py-2 text-right">{formatCount(p.failed)}</td>
+                    <td className="px-4 py-2 text-right">{formatCount(p.tokens)}</td>
+                    <td className="px-4 py-2 text-right">{formatMicroUsd(p.costMicroUsd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -289,8 +346,14 @@ export default async function AiUsagePage({ searchParams }: { searchParams: Prom
                         >
                           {c.jobTitle ?? shortId(c.jobId)}
                         </Link>
+                      ) : c.draftId ? (
+                        <Link href={`/proposals/${c.draftId}`} className="hover:text-accent hover:underline">
+                          {PURPOSE_LABELS[c.purpose] ?? c.purpose}
+                        </Link>
                       ) : (
-                        <span className="text-muted">–</span>
+                        <span className="text-muted">
+                          {c.purpose === "JOB_EVALUATION" ? "–" : (PURPOSE_LABELS[c.purpose] ?? c.purpose)}
+                        </span>
                       )}
                     </td>
                     <td className="px-4 py-2">{c.model}</td>

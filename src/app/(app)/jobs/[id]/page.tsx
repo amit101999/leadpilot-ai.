@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, StatusBadge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ScoreMeter } from "@/components/ui/score-meter";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ClientCard } from "@/components/jobs/client-card";
@@ -10,6 +11,7 @@ import { RuleAssessment } from "@/components/jobs/rule-assessment";
 import { Facts, known } from "@/components/ui/facts";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
+import { hasRole } from "@/lib/auth/authorization";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/database/client";
 import { AppError } from "@/lib/http/errors";
@@ -176,6 +178,11 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
             </>
           ) : (
             <span>No valid job link from the source</span>
+          )}
+          {hasRole(actor, "OPERATOR") && (
+            <Button size="sm" variant="secondary" asChild>
+              <Link href={`/proposals/new?jobId=${job.id}`}>Draft proposal</Link>
+            </Button>
           )}
         </div>
       </header>

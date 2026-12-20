@@ -35,6 +35,21 @@ const envSchema = z.object({
   OPENAI_MODEL: optionalString,
   OPENAI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
 
+  /** Proposal Studio: model that writes drafts. Falls back to OPENAI_MODEL so job scoring stays unchanged. */
+  OPENAI_DRAFT_MODEL: optionalString,
+  /** Drafts are longer than scores, so they get their own timeout. */
+  OPENAI_DRAFT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(60000),
+  /** Embeds past projects and the job text; asked for 1536 dimensions, so it must be a text-embedding-3 model. */
+  OPENAI_EMBEDDING_MODEL: z
+    .string()
+    .trim()
+    .regex(/^text-embedding-3-(small|large)$/, "must be text-embedding-3-small or text-embedding-3-large")
+    .default("text-embedding-3-small"),
+  /** Monthly (UTC calendar month) spend limit for Proposal Studio calls; reaching it blocks further calls. */
+  AI_DRAFT_MONTHLY_CAP_USD: z.coerce.number().min(0).max(10000).default(10),
+  /** How many past projects are retrieved for each draft. */
+  PROPOSAL_TOP_K: z.coerce.number().int().min(1).max(10).default(3),
+
   /** smtp = any mail server; brevo = Brevo HTTPS API (for hosts that block SMTP ports, e.g. Render free). */
   EMAIL_PROVIDER: z.enum(["smtp", "brevo"]).default("smtp"),
   SMTP_HOST: optionalString,

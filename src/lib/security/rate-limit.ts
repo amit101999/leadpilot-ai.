@@ -20,6 +20,8 @@ export const RATE_LIMITS = {
   export: { name: "export", limit: 10, windowSeconds: 60 },
   /** All import-token calls together; one sync makes a handful per profile. */
   importApi: { name: "import-api", limit: 60, windowSeconds: 60 },
+  /** Proposal Studio Generate + Refine together, per user. */
+  proposalAi: { name: "proposal-ai", limit: 30, windowSeconds: 60 * 60 },
   importTokenCreate: { name: "import-token-create", limit: 10, windowSeconds: 60 * 60 },
 } satisfies Record<string, RateLimitRule>;
 
