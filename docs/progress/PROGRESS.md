@@ -4,7 +4,7 @@ Curated record of what has been built, decided and verified. Maintained by the
 `project-tracker` subagent (`.claude/agents/project-tracker.md`). The raw,
 automatic history is in `activity-log.md` (local, gitignored).
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 ## Phase status
 
@@ -45,7 +45,7 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | UI cleanup               | Simpler Dashboard, Leads, job, profile editor and history pages; password eye | ✅ On `main` (`7773b09`, merge `2b23ef7`, 2026-12-01); pushed; all checks pass; deployed via `8ff1fff` (2026-12-01 15:34 UTC); live-site check not done |
 | Run page duration        | Run page header no longer shows "took X"                                      | ✅ On `main` (`34881d4`, merge `ee07ef9`, 2026-12-01); pushed; deploy not confirmed                                                                     |
 | Rule-based assessment    | Lead assessment from stored rule results for jobs the AI did not score        | ✅ On `main` (`0cf8ba2`, merge `7406bdf`, 2026-12-01); pushed; all checks pass; deploy not confirmed                                                    |
-| Proposal Studio          | RAG drafts (proposal, cold e-mail, DM) from past projects; pgvector on Neon   | 🟡 Uncommitted on `feat/proposal-studio` (2026-12-19); tsc, lint, build, prettier pass; migration `0012` and live OpenAI calls not verified             |
+| Proposal Studio          | RAG drafts (proposal, cold e-mail, DM) from past projects; pgvector on Neon   | 🟡 Deployed 2026-12-20 (merge `587fbc4`); migration `0012` applied on Neon; live OpenAI embedding/draft calls not yet exercised                         |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1901,7 +1901,7 @@ qualification and showed only "Not evaluated by AI".
 
 - Confirm the Render deploy of `7406bdf` and check a filtered-out and a needs-review job on the live site.
 
-## Proposal Studio (2026-12-19; uncommitted working tree on `feat/proposal-studio`, branched from `main` at `7d0935a`)
+## Proposal Studio (2026-12-19; merged to `main` as `587fbc4` and deployed 2026-12-20)
 
 Authoritative description: `docs/proposals.md`. Writes Upwork proposals, cold e-mails and short direct messages
 from the team's past projects with retrieval-augmented generation: the closest projects are found by vector search
@@ -1964,7 +1964,7 @@ text and sends it manually; nothing is sent automatically.
 | Prettier                      | ✅ passed                                                                                                               |
 | Embedding prices              | ✅ checked on OpenAI's pricing page                                                                                     |
 | `npm audit --omit=dev`        | ⚠️ 8 production advisories (6 moderate, 2 high: glob, semver, unzipper chains); same count before and after this change |
-| Migration `0012` on Neon      | ⏳ Not verified (no local database by design)                                                                           |
+| Migration `0012` on Neon      | ✅ Render deploy `dep-dcjmrlom7kps739sa3n0` live 2026-12-20 05:57 UTC; log "Database migrations applied", no errors     |
 | Live OpenAI embedding / draft | ⏳ Not verified                                                                                                         |
 | `ai_calls` cost rows          | ⏳ Not verified                                                                                                         |
 | Tests                         | Not run: local testing was removed on 2026-11-30                                                                        |
@@ -1977,13 +1977,14 @@ text and sends it manually; nothing is sent automatically.
 
 ### Open items
 
-- Commit, merge and deploy; then confirm migration `0012` applied on Neon (pgvector enabled) and `/past-projects` loads.
+- ~~Commit, merge and deploy~~: done 2026-12-20. Feature commit `2babc3c`, merge `587fbc4` pushed to `main`; CI passed;
+  Render deployed it and applied migration `0012`. `/api/health` 200, `/api/ready` reports the database up,
+  `/past-projects` redirects signed-out visitors to login (307). Not yet opened while signed in.
 - Add a project and confirm "Indexed" plus a project-embedding row under `/ai-usage` → "By purpose".
 - Generate a draft from a saved job, refine once, and check versions, citations and per-draft cost.
 - Replace the starter templates once the developer sends their own formats.
-- `docs/security.md` still says `npm audit --omit=dev` reported 0 vulnerabilities (2026-11-04 note) and lists only
-  dev-only advisories; this is out of date given the 8 production advisories above. Needs a docs update outside
-  `docs/progress/`.
+- ~~`docs/security.md` audit note out of date~~: a dated 2026-12-19 note with the 8 production advisories was added.
+  The advisories themselves are not yet triaged.
 - Drafting from companies/contacts: deferred.
 
 ## Leftover cleanup (2026-12-01; not done)
