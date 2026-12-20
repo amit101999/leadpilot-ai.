@@ -14,9 +14,13 @@ export const ERROR_STATUS = {
   RUN_ALREADY_ACTIVE: 409,
   LEASE_HELD: 409,
   INVALID_STATE: 409,
+  /** Proposal Studio's monthly AI spend cap is reached. */
+  BUDGET_EXCEEDED: 409,
   RATE_LIMITED: 429,
   SOURCE_NOT_AUTHORIZED: 503,
   SOURCE_UNAVAILABLE: 503,
+  /** The AI provider is not configured, refused, timed out or answered with something unusable. */
+  AI_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
 } as const;
 

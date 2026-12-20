@@ -4,7 +4,7 @@ Curated record of what has been built, decided and verified. Maintained by the
 `project-tracker` subagent (`.claude/agents/project-tracker.md`). The raw,
 automatic history is in `activity-log.md` (local, gitignored).
 
-Last updated: 2026-12-01
+Last updated: 2026-12-19
 
 ## Phase status
 
@@ -45,6 +45,7 @@ Plan: `C:\Users\ACER\.claude\plans\clever-noodling-finch.md`.
 | UI cleanup               | Simpler Dashboard, Leads, job, profile editor and history pages; password eye | ✅ On `main` (`7773b09`, merge `2b23ef7`, 2026-12-01); pushed; all checks pass; deployed via `8ff1fff` (2026-12-01 15:34 UTC); live-site check not done |
 | Run page duration        | Run page header no longer shows "took X"                                      | ✅ On `main` (`34881d4`, merge `ee07ef9`, 2026-12-01); pushed; deploy not confirmed                                                                     |
 | Rule-based assessment    | Lead assessment from stored rule results for jobs the AI did not score        | ✅ On `main` (`0cf8ba2`, merge `7406bdf`, 2026-12-01); pushed; all checks pass; deploy not confirmed                                                    |
+| Proposal Studio          | RAG drafts (proposal, cold e-mail, DM) from past projects; pgvector on Neon   | 🟡 Uncommitted on `feat/proposal-studio` (2026-12-19); tsc, lint, build, prettier pass; migration `0012` and live OpenAI calls not verified             |
 
 ## Baseline (pre-existing work, committed 2026-10-11 as `703761f`)
 
@@ -1899,6 +1900,91 @@ qualification and showed only "Not evaluated by AI".
 ### Open items
 
 - Confirm the Render deploy of `7406bdf` and check a filtered-out and a needs-review job on the live site.
+
+## Proposal Studio (2026-12-19; uncommitted working tree on `feat/proposal-studio`, branched from `main` at `7d0935a`)
+
+Authoritative description: `docs/proposals.md`. Writes Upwork proposals, cold e-mails and short direct messages
+from the team's past projects with retrieval-augmented generation: the closest projects are found by vector search
+in Postgres and only those are given to the model, which may cite nothing else. Output only: the user copies the
+text and sends it manually; nothing is sent automatically.
+
+### Decisions (confirmed with the developer in review, 2026-12-19, as stated in the update request)
+
+- OpenAI only. `OPENAI_DRAFT_MODEL` falls back to `OPENAI_MODEL`; embeddings use `text-embedding-3-small` by default.
+- Embeddings stored in Neon via pgvector, not MongoDB.
+- Hybrid UI: a form to create the draft plus a refine chat (last 5 messages re-sent, at most 20 changes per draft).
+- No bulk import of past projects; about 10 projects today.
+- No project delete and no active/hidden flag; no confidential flag.
+- Inputs: pasted text or a saved Upwork job. Drafting from companies/contacts is deferred to later.
+- Cost control: $10 monthly cap (`AI_DRAFT_MONTHLY_CAP_USD`) plus per-call cost tracking; 30 AI calls per hour per user.
+- Drafts are shared by the whole team.
+- Starter templates are seeded until the developer supplies their own formats.
+- Design choice recorded in `docs/proposals.md`: the plan's separate `draft_sources` table was dropped; citations are
+  stored inside each version's JSON.
+
+### Implemented
+
+- Migration `database/migrations/0012_proposal_studio.sql` (+ `meta/0012_snapshot.json`, `_journal.json`):
+  `CREATE EXTENSION IF NOT EXISTS vector`; enums `ai_call_purpose`, `draft_kind`, `draft_status`,
+  `draft_message_role`; tables `past_projects` (delete blocked by trigger `past_projects_no_delete_trg`),
+  `project_embeddings` (`vector(1536)`, `model`, `content_hash`), `proposal_templates` (primary key `kind`, word-range
+  check, 3 starter rows seeded), `proposal_drafts` (copied `source_title`/`source_text`, `retrieved` JSON,
+  `refinement_count` check), `draft_versions` (unique `(draft_id, version)`), `draft_messages`. `ai_calls` gains
+  `purpose` (default `JOB_EVALUATION`; earlier rows with a `company-fit%` prompt version backfilled to
+  `COMPANY_CHECK`), `draft_id`, `past_project_id`. No vector index (exact scan); HNSW suggested past ~1,000 projects.
+- Schema: `src/lib/database/schema.ts`; domain types `src/types/domain.ts`.
+- Module `src/modules/proposals/`: `projects.ts` (project CRUD, embedding on save when the text hash changes,
+  "Index now"), `drafts.ts` (create, retry, refine, status; `MAX_REFINEMENTS = 20`, `HISTORY_MESSAGES = 5`, per-user
+  rate limit), `prompts.ts` (`proposal-v1`; untrusted text between `<<<SOURCE … SOURCE>>>` markers), `templates.ts`,
+  `budget.ts` (monthly cap, `BUDGET_EXCEEDED`), `openai-client.ts` (Responses API, strict JSON, `store: false`).
+  Answers citing an id outside the retrieved set are rejected and retried once.
+- Provider wiring `src/modules/providers.ts` (`proposalAi`); config `src/lib/configuration/env.ts` and
+  `.env.example` (`OPENAI_DRAFT_MODEL`, `OPENAI_DRAFT_TIMEOUT_MS`, `OPENAI_EMBEDDING_MODEL`,
+  `AI_DRAFT_MONTHLY_CAP_USD`, `PROPOSAL_TOP_K`); rate rule `proposalAi` (30/hour) in
+  `src/lib/security/rate-limit.ts`; embedding prices in `src/modules/ai/pricing.ts`; purpose/draft/project ids in
+  `src/modules/ai/usage-ledger.ts`; "By purpose" table in `src/modules/ai-usage/service.ts` and
+  `src/app/(app)/ai-usage/page.tsx`; `src/modules/company-search/runner.ts` tags its calls (1 line).
+- API: `src/app/api/past-projects/` (`POST`, `PATCH :id`, `POST index`), `src/app/api/proposal-templates/[kind]`
+  (`PUT`), `src/app/api/proposal-drafts/` (`POST`, `PATCH :id`, `POST :id/retry`, `POST :id/refine`). OPERATOR+ for
+  all writes; VIEWER read-only; costs shown to OPERATOR and ADMIN only.
+- Pages: `src/app/(app)/proposals/` (list, `new`, `[id]`), `src/app/(app)/past-projects/` (list, `new`, `[id]`),
+  `src/app/(app)/proposal-templates/`; components `src/components/proposals/`; "Proposals" nav group
+  (`src/components/layout/nav.ts`); "Draft proposal" button on the job page (`src/app/(app)/jobs/[id]/page.tsx`).
+  Small additions in `src/components/ui/badge.tsx`, `field.tsx`, `src/lib/http/errors.ts`, `src/lib/logging/logger.ts`.
+- Docs: new `docs/proposals.md`; `README.md`, `docs/api.md`, `docs/architecture.md`, `docs/database.md`,
+  `docs/security.md` (one new risk row: prompt injection and invented numbers) updated.
+
+### Verification (reported by the implementing session, 2026-12-19; not re-run by the tracker)
+
+| Check                         | Result                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`            | ✅ passed                                                                                                               |
+| `npm run lint`                | ✅ passed                                                                                                               |
+| `npm run build`               | ✅ passed                                                                                                               |
+| Prettier                      | ✅ passed                                                                                                               |
+| Embedding prices              | ✅ checked on OpenAI's pricing page                                                                                     |
+| `npm audit --omit=dev`        | ⚠️ 8 production advisories (6 moderate, 2 high: glob, semver, unzipper chains); same count before and after this change |
+| Migration `0012` on Neon      | ⏳ Not verified (no local database by design)                                                                           |
+| Live OpenAI embedding / draft | ⏳ Not verified                                                                                                         |
+| `ai_calls` cost rows          | ⏳ Not verified                                                                                                         |
+| Tests                         | Not run: local testing was removed on 2026-11-30                                                                        |
+
+### Known limitations (from `docs/proposals.md`)
+
+- Invented numbers inside the prose are forbidden by the prompt but not checked by code; a human must read every draft.
+- Prompt injection is reduced (markers, instructions, strict JSON, citation check), not ruled out.
+- Calls in progress can exceed the monthly cap by at most their own cost.
+
+### Open items
+
+- Commit, merge and deploy; then confirm migration `0012` applied on Neon (pgvector enabled) and `/past-projects` loads.
+- Add a project and confirm "Indexed" plus a project-embedding row under `/ai-usage` → "By purpose".
+- Generate a draft from a saved job, refine once, and check versions, citations and per-draft cost.
+- Replace the starter templates once the developer sends their own formats.
+- `docs/security.md` still says `npm audit --omit=dev` reported 0 vulnerabilities (2026-11-04 note) and lists only
+  dev-only advisories; this is out of date given the 8 production advisories above. Needs a docs update outside
+  `docs/progress/`.
+- Drafting from companies/contacts: deferred.
 
 ## Leftover cleanup (2026-12-01; not done)
 

@@ -22,6 +22,7 @@ leads with the reasons behind each decision.
 | UI              | ✅ Dashboard, Leads, All Jobs, Profiles, Company Leads, Search History; Admin: Usage (AI and Apollo tabs), Notifications, Integrations, Settings, Audit                                                                                                                                             |
 | Company Leads   | ✅ Apollo.io company discovery: saved searches with your own keywords and filters, credit-capped runs (pause/resume/stop), whole-word relevance check, Excel export ([docs/company-leads.md](docs/company-leads.md)). Live search and enrichment verified 2026-11-28. ⚠️ Needs `APOLLO_API_KEY`     |
 | AI usage & cost | ✅ Every AI call recorded (tokens, latency, status, estimated cost) and shown on `/ai-usage`. ⚠️ Cost is an estimate from a price table (`gpt-4o-mini` priced from OpenAI's model page). Not yet checked against a live run                                                                         |
+| Proposal Studio | 🟡 Past projects (embedded with OpenAI, stored in Neon with pgvector) → Upwork proposals, cold e-mails and direct messages in your template, with a refine chat and per-draft cost ([docs/proposals.md](docs/proposals.md)). Built 2026-12-19; not yet verified live                                |
 | Auth            | ✅ Email + password (argon2), server-side sessions, roles VIEWER < OPERATOR < ADMIN                                                                                                                                                                                                                 |
 | Deployment      | ✅ Render (Docker image from the `Dockerfile`) + Neon Postgres + Brevo, at `https://leads.peepalx.com`                                                                                                                                                                                              |
 
@@ -69,6 +70,7 @@ image).
 | [docs/database.md](docs/database.md)                   | Tables, constraints, migrations, integrity guarantees      |
 | [docs/api.md](docs/api.md)                             | Every endpoint, auth rules, errors, rate limits            |
 | [docs/security.md](docs/security.md)                   | Threat model, controls in place, known risks               |
+| [docs/proposals.md](docs/proposals.md)                 | Proposal Studio: RAG drafts from past projects             |
 | [docs/upwork-access.md](docs/upwork-access.md)         | Future option: a direct Upwork API job source              |
 | [docs/upwork-sync.md](docs/upwork-sync.md)             | Importing real Upwork jobs through Claude + Upwork MCP     |
 | [docs/deployment.md](docs/deployment.md)               | Render + Neon production, CI, backups                      |

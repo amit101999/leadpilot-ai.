@@ -41,6 +41,7 @@ export interface LogContext {
   run_id?: string;
   profile_id?: string;
   job_id?: string;
+  draft_id?: string;
   workflow_stage?: string;
   error_code?: string;
 }

@@ -2,7 +2,7 @@ import type { DbExecutor } from "@/lib/database/client";
 import { aiCalls } from "@/lib/database/schema";
 import type { childLogger } from "@/lib/logging/logger";
 import { sanitizeErrorMessage } from "@/lib/security/sanitize";
-import type { AiCallStatus } from "@/types/domain";
+import type { AiCallPurpose, AiCallStatus } from "@/types/domain";
 import { AiProviderError, type AiUsage } from "./evaluator";
 import { estimateCostMicroUsd } from "./pricing";
 
@@ -10,6 +10,10 @@ export interface AiCallRecord {
   runId: string | null;
   jobId: string | null;
   profileId: string | null;
+  /** Defaults to JOB_EVALUATION, the original (and most frequent) caller. */
+  purpose?: AiCallPurpose;
+  draftId?: string | null;
+  pastProjectId?: string | null;
   provider: string;
   /** Configured model, used when the provider reported no usage (failed call or mock). */
   configuredModel: string;
@@ -45,6 +49,9 @@ export async function recordAiCall(
       runId: record.runId,
       jobId: record.jobId,
       profileId: record.profileId,
+      purpose: record.purpose ?? "JOB_EVALUATION",
+      draftId: record.draftId ?? null,
+      pastProjectId: record.pastProjectId ?? null,
       provider: record.provider,
       model: usage?.model || record.configuredModel,
       promptVersion: record.promptVersion,
@@ -60,7 +67,12 @@ export async function recordAiCall(
     });
   } catch (error) {
     log.warn(
-      { job_id: record.jobId, workflow_stage: "AI_EVALUATION", error: sanitizeErrorMessage(error) },
+      {
+        job_id: record.jobId,
+        draft_id: record.draftId ?? null,
+        purpose: record.purpose ?? "JOB_EVALUATION",
+        error: sanitizeErrorMessage(error),
+      },
       "Failed to record AI usage",
     );
   }

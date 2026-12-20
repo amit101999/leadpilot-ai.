@@ -4,9 +4,12 @@ import {
   Briefcase,
   Building2,
   ClipboardList,
+  FileText,
+  FolderKanban,
   Gauge,
   History,
   LayoutDashboard,
+  LayoutTemplate,
   Plug,
   Settings,
   SlidersHorizontal,
@@ -39,6 +42,14 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/profiles", label: "Search Profiles", icon: SlidersHorizontal },
       { href: "/companies", label: "Company Leads", icon: Building2, minRole: "OPERATOR" },
       { href: "/history", label: "Search History", icon: History, alsoActiveOn: ["/run/"] },
+    ],
+  },
+  {
+    label: "Proposals",
+    items: [
+      { href: "/proposals", label: "Drafts", icon: FileText },
+      { href: "/past-projects", label: "Past Projects", icon: FolderKanban },
+      { href: "/proposal-templates", label: "Templates", icon: LayoutTemplate },
     ],
   },
   {

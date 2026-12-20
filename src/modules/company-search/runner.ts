@@ -322,6 +322,7 @@ async function checkWithAi(
     runId: null,
     jobId: null,
     profileId: null,
+    purpose: "COMPANY_CHECK" as const,
     provider: checker.id,
     configuredModel: checker.model,
     promptVersion: COMPANY_FIT_PROMPT_VERSION,
