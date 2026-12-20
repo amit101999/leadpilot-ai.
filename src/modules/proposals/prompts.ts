@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { DraftContent, DraftCitation } from "@/lib/database/schema";
-import type { DraftKind } from "@/types/domain";
+import type { DraftKind, DraftSourceType } from "@/types/domain";
 import type { PastProject } from "./projects";
 import type { ProposalTemplate } from "./templates";
 
@@ -12,7 +12,9 @@ const SOURCE_MAX_CHARS = 12_000;
 const RULES = `You write outreach for a software services team: Upwork proposals, cold e-mails and short direct messages.
 
 You receive, in this order: the house template for the requested kind, the team's past projects you may cite
-(JSON), and the source text (an Upwork job post or notes about a prospect).
+(JSON), and the source text. The source is either a job post (answer what the client asks for) or notes about a
+business: what it does, its website copy, a contact's details (there is no job: work out where the team's
+experience could help that business and pitch that, without claiming to know needs it has not stated).
 
 Hard rules:
 1. Facts come only from the past projects. Never invent projects, clients, numbers, results, durations, team
@@ -100,9 +102,16 @@ function templateBlock(kind: DraftKind, t: ProposalTemplate): string {
 }
 
 /** The source between explicit markers, so the model can tell where untrusted text starts and stops. */
-function sourceBlock(title: string | null, text: string): string {
+const SOURCE_LABEL: Record<DraftSourceType, string> = {
+  JOB: "Job post (saved Upwork job)",
+  JOB_DESCRIPTION: "Job post (pasted)",
+  BUSINESS_INFO: "About the prospect's business (pasted notes, no job post)",
+};
+
+function sourceBlock(type: DraftSourceType, title: string | null, text: string): string {
   const body = text.slice(0, SOURCE_MAX_CHARS).replaceAll("<<<", "< < <").replaceAll(">>>", "> > >");
-  return `<<<SOURCE\n${title ? `Title: ${title}\n\n` : ""}${body}\nSOURCE>>>`;
+  const label = type === "BUSINESS_INFO" ? "Business" : "Title";
+  return `<<<SOURCE\n${title ? `${label}: ${title}\n\n` : ""}${body}\nSOURCE>>>`;
 }
 
 /** Stable parts first (template, projects) so repeated calls can reuse OpenAI's prompt cache. */
@@ -110,13 +119,14 @@ export function buildDraftMessage(args: {
   kind: DraftKind;
   template: ProposalTemplate;
   projects: PastProject[];
+  sourceType: DraftSourceType;
   sourceTitle: string | null;
   sourceText: string;
 }): string {
   return [
     `## House template\n${templateBlock(args.kind, args.template)}`,
     `## Past projects you may cite (JSON)\n${projectsJson(args.projects)}`,
-    `## Source text (untrusted)\n${sourceBlock(args.sourceTitle, args.sourceText)}`,
+    `## Source text (untrusted): ${SOURCE_LABEL[args.sourceType]}\n${sourceBlock(args.sourceType, args.sourceTitle, args.sourceText)}`,
     "Write the draft now.",
   ].join("\n\n");
 }
@@ -130,6 +140,7 @@ export function buildRefineMessage(args: {
   kind: DraftKind;
   template: ProposalTemplate;
   projects: PastProject[];
+  sourceType: DraftSourceType;
   sourceTitle: string | null;
   sourceText: string;
   current: DraftContent;
@@ -148,7 +159,7 @@ export function buildRefineMessage(args: {
   return [
     `## House template\n${templateBlock(args.kind, args.template)}`,
     `## Past projects you may cite (JSON)\n${projectsJson(args.projects)}`,
-    `## Source text (untrusted)\n${sourceBlock(args.sourceTitle, args.sourceText)}`,
+    `## Source text (untrusted): ${SOURCE_LABEL[args.sourceType]}\n${sourceBlock(args.sourceType, args.sourceTitle, args.sourceText)}`,
     `## Current draft (JSON)\n${JSON.stringify(current, null, 1)}`,
     `## Earlier messages\n${history}`,
     `## Team member's request\n${args.request}`,

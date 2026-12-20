@@ -14,7 +14,7 @@ rows. See [Verification](#verification).
 ```
 Past Projects page ──save──► past_projects ──embed (if text changed)──► project_embeddings (vector 1536)
                                                     │ OpenAI text-embedding-3-small
-New draft (pasted text or ?jobId) ─► proposal_drafts (text copied) ─┐
+New draft (saved job / pasted JD / business info) ─► proposal_drafts ─┐
                                                                      ▼
    1. embed any project that is missing or out of date
    2. embed the job text ──► cosine search (pgvector <=>) ──► top K projects (PROPOSAL_TOP_K, default 3)
@@ -38,12 +38,23 @@ opens `/proposals/new?jobId=…`.
 - **Templates**: one per kind (Upwork proposal 150-250 words, cold e-mail 80-120 words with a subject line,
   direct message 25-60 words), seeded by the migration as starters. Edit the structure, word range, an example
   in your format on `/proposal-templates`. There is no separate signature field (removed 2026-12-20); write a sign-off into the instructions or the example if you want one.
-- **Drafts**: written from pasted text or a saved job. The job text is copied into the draft so later job updates
-  never change it. A draft has a body, a subject line (e-mail only), 2-3 questions for the client, and the cited
+- **Drafts**: started from one of three sources (`source_type`):
+  - a **saved job** in LeadPilot, picked with a title search; the draft is then tagged on that job;
+  - a **pasted job description**;
+  - **pasted business info** (what the company does, website text, notes), for cold e-mails and DMs. The model is
+    told there is no job post and to pitch where the team's experience fits, without inventing needs.
+
+  Any output type works with any source. The type defaults to Upwork proposal for jobs and cold e-mail for
+  business info. The source text is copied into the draft, so later job updates never change it. It is not shown on
+  the draft page (removed 2026-12-20), but the model still uses it for every chat change. A draft has a body, a subject line (e-mail only), 2-3 questions for the client, and the cited
   projects with a reason for each. Copy buttons are on the page.
+
 - **Chat**: each message produces a new version, and older versions stay viewable. At most 20 changes per draft
   (`MAX_REFINEMENTS`). Naming a past project by its title in a message makes it citable.
-- **Status**: Draft / Sent / Won / Lost, set by hand.
+- **Status**, set by hand: Draft, Sent, Responded, No response, Converted, Rejected. The Drafts list filters by
+  status and tags each draft with its source.
+- **Job tagging**: a job's page lists the drafts written from it ("Proposals" panel), and All Jobs shows a
+  "Drafted" badge.
 - **Cost**: per draft on its page, this month's spend against the cap on `/proposals`, and a "By purpose" table
   on `/ai-usage`.
 
@@ -69,18 +80,19 @@ status. Costs are shown to OPERATOR and ADMIN only, as on the AI Usage page.
 ## API
 
 All routes need a session cookie and the same-origin check. Bodies are validated with zod. Pages read data on the
-server, so there are no GET endpoints.
+server, so the only GET endpoint is the job search used by the New draft form.
 
-| Method  | Path                              | Role      | Body / result                                                               |
-| ------- | --------------------------------- | --------- | --------------------------------------------------------------------------- |
-| `POST`  | `/api/past-projects`              | OPERATOR+ | Project fields → `{ project, indexError }` (201)                            |
-| `PATCH` | `/api/past-projects/:id`          | OPERATOR+ | Project fields (full replace) → `{ project, indexError }`                   |
-| `POST`  | `/api/past-projects/index`        | OPERATOR+ | → `{ embedded, error }`                                                     |
-| `PUT`   | `/api/proposal-templates/:kind`   | OPERATOR+ | `{ name, instructions, example?, minWords, maxWords }`                      |
-| `POST`  | `/api/proposal-drafts`            | OPERATOR+ | `{ kind, jobId? , sourceTitle?, sourceText? }` → `{ draftId, error }` (201) |
-| `POST`  | `/api/proposal-drafts/:id/retry`  | OPERATOR+ | Writes version 1 again for a draft whose generation failed                  |
-| `POST`  | `/api/proposal-drafts/:id/refine` | OPERATOR+ | `{ message }` → `{ version, refinementsLeft }`                              |
-| `PATCH` | `/api/proposal-drafts/:id`        | OPERATOR+ | `{ status: DRAFT \| SENT \| WON \| LOST }`                                  |
+| Method  | Path                                       | Role      | Body / result                                                                                                                                               |
+| ------- | ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/api/past-projects`                       | OPERATOR+ | Project fields → `{ project, indexError }` (201)                                                                                                            |
+| `PATCH` | `/api/past-projects/:id`                   | OPERATOR+ | Project fields (full replace) → `{ project, indexError }`                                                                                                   |
+| `POST`  | `/api/past-projects/index`                 | OPERATOR+ | → `{ embedded, error }`                                                                                                                                     |
+| `PUT`   | `/api/proposal-templates/:kind`            | OPERATOR+ | `{ name, instructions, example?, minWords, maxWords }`                                                                                                      |
+| `POST`  | `/api/proposal-drafts`                     | OPERATOR+ | `{ sourceType: "JOB", kind, jobId }` or `{ sourceType: "JOB_DESCRIPTION" \| "BUSINESS_INFO", kind, sourceTitle?, sourceText }` → `{ draftId, error }` (201) |
+| `GET`   | `/api/proposal-drafts/job-options?search=` | OPERATOR+ | The 10 newest visible jobs, or those matching the title or Upwork id                                                                                        |
+| `POST`  | `/api/proposal-drafts/:id/retry`           | OPERATOR+ | Writes version 1 again for a draft whose generation failed                                                                                                  |
+| `POST`  | `/api/proposal-drafts/:id/refine`          | OPERATOR+ | `{ message }` → `{ version, refinementsLeft }`                                                                                                              |
+| `PATCH` | `/api/proposal-drafts/:id`                 | OPERATOR+ | `{ status: DRAFT \| SENT \| RESPONDED \| NO_RESPONSE \| CONVERTED \| REJECTED }`                                                                            |
 
 `POST /api/proposal-drafts` creates the draft first and returns its id even when writing failed. In that case
 `error` says why and the draft page offers "Try again", without pasting the text again. Errors: `BUDGET_EXCEEDED` (409),
@@ -95,7 +107,7 @@ Migration `0012_proposal_studio.sql` enables `vector`, then adds:
 - `project_embeddings`: one row per project with `model`, `content_hash` (sha256 of model + embedded text) and
   `vector(1536)`.
 - `proposal_templates`: primary key `kind`, seeded with 3 rows, word-range check.
-- `proposal_drafts`: `kind`, `status`, `job_id` (set null), copied `source_title`/`source_text`, `retrieved`
+- `proposal_drafts`: `kind`, `source_type`, `status`, `job_id` (set null), copied `source_title`/`source_text`, `retrieved`
   (JSON: project id, title, similarity), `refinement_count` (≥ 0).
 - `draft_versions`: immutable versions, unique `(draft_id, version)`; `content` JSON holds subject, body,
   questions and citations (with the project title at the time).
@@ -136,3 +148,10 @@ Not done yet (needs the deployed app, because there is no local database by desi
 2. Add a project and check that it shows "Indexed" and that `/ai-usage` → "By purpose" shows a project-embedding row.
 3. Generate a proposal from a saved job, ask for one change in the chat, and check the versions, the citations and
    the per-draft cost.
+
+## Data reset (2026-12-20)
+
+Migration `0015` deleted every past project, embedding and draft (with versions and chat), at the owner's request,
+so the status and source changes needed no data conversion. Templates and the `ai_calls` cost history were kept;
+their links to the deleted rows were cleared first. The no-delete guard on `past_projects` was lifted only for that
+statement and restored straight after.

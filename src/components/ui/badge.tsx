@@ -71,10 +71,11 @@ const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   NOT_AUTHORIZED: { tone: "danger", label: "Not authorized" },
   UNAVAILABLE: { tone: "danger", label: "Unavailable" },
   MOCK: { tone: "warning", label: "Mock" },
-  // proposal drafts (SENT is shared with notifications) and past-project indexing
+  // proposal drafts (SENT and REJECTED are shared with other statuses) and past-project indexing
   DRAFT: { tone: "neutral", label: "Draft" },
-  WON: { tone: "success", label: "Won" },
-  LOST: { tone: "danger", label: "Lost" },
+  RESPONDED: { tone: "info", label: "Responded" },
+  NO_RESPONSE: { tone: "neutral", label: "No response" },
+  CONVERTED: { tone: "success", label: "Converted" },
   INDEXED: { tone: "success", label: "Indexed" },
   STALE: { tone: "warning", label: "Needs re-index" },
   NOT_INDEXED: { tone: "warning", label: "Not indexed" },

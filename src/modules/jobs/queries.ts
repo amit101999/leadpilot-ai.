@@ -63,7 +63,8 @@ export async function listJobs(db: Database, actor: Actor, f: JobListFilters) {
              join search_profiles p2 on p2.id = r2.profile_id
              where n.job_id = j.id and n.status = 'SENT' and ${scopeCondition(owner, "p2")}
                ${f.profileId ? sql`and r2.profile_id = ${f.profileId}` : sql``}
-           ) as notified
+           ) as notified,
+           exists (select 1 from proposal_drafts d where d.job_id = j.id) as drafted
     from latest l
     join jobs j on j.id = l.job_id
     left join qualifications q on q.run_id = l.run_id and q.job_id = l.job_id`;
@@ -118,6 +119,7 @@ function mapJobListRow(row: Record<string, unknown>) {
     score: row.score === null || row.score === undefined ? null : Number(row.score),
     decision: (row.decision as QualificationDecision | null) ?? null,
     notified: Boolean(row.notified),
+    drafted: Boolean(row.drafted),
   };
 }
 

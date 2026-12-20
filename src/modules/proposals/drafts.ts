@@ -20,8 +20,8 @@ import { sanitizeErrorMessage } from "@/lib/security/sanitize";
 import { AiProviderError } from "@/modules/ai/evaluator";
 import { recordAiCall, statusForError } from "@/modules/ai/usage-ledger";
 import { recordAudit, userActor } from "@/modules/audit/service";
-import { getJobDetail } from "@/modules/jobs/queries";
-import type { AiCallPurpose, DraftKind } from "@/types/domain";
+import { getJobDetail, listJobs } from "@/modules/jobs/queries";
+import type { AiCallPurpose, DraftKind, DraftSourceType, DraftStatus } from "@/types/domain";
 import { assertWithinBudget } from "./budget";
 import type { ProposalAi } from "./openai-client";
 import { indexProjects, type PastProject } from "./projects";
@@ -44,17 +44,25 @@ const HISTORY_MESSAGES = 5;
 /** Attempts per write: the first, plus one retry for an unusable answer or a transient provider error. */
 const WRITE_ATTEMPTS = 2;
 
-export const createDraftSchema = z
-  .object({
+export const createDraftSchema = z.discriminatedUnion("sourceType", [
+  z.object({
+    sourceType: z.literal("JOB"),
     kind: draftKindSchema,
-    jobId: z.uuid().optional(),
+    jobId: z.uuid({ message: "Pick a saved job" }),
+  }),
+  z.object({
+    sourceType: z.enum(["JOB_DESCRIPTION", "BUSINESS_INFO"]),
+    kind: draftKindSchema,
     sourceTitle: z.string().trim().max(200).optional(),
-    sourceText: z.string().trim().max(20_000).optional(),
-  })
-  .refine((d) => d.jobId || (d.sourceText && d.sourceText.length >= 20), {
-    path: ["sourceText"],
-    message: "Paste the job description or notes (at least 20 characters), or pick a saved job",
-  });
+    sourceText: z
+      .string()
+      .trim()
+      .min(20, "Paste at least 20 characters")
+      .max(20_000, "Keep it under 20,000 characters"),
+  }),
+]);
+
+export const draftListQuery = z.object({ status: z.enum(draftStatus.enumValues).optional() });
 
 export const refineSchema = z.object({ message: z.string().trim().min(2).max(2000) });
 export const statusSchema = z.object({ status: z.enum(draftStatus.enumValues) });
@@ -65,22 +73,25 @@ type DraftRow = typeof proposalDrafts.$inferSelect;
 // Reads (all signed-in users; drafts are shared)
 // ---------------------------------------------------------------------------
 
-export async function listDrafts(db: Database, actor: Actor) {
+export async function listDrafts(db: Database, actor: Actor, filter: { status?: DraftStatus } = {}) {
   requireRole(actor, "VIEWER");
   const rows = await db.execute(sql`
-    select d.id, d.kind, d.status, d.source_title, d.job_id, d.created_at, d.updated_at, d.refinement_count,
+    select d.id, d.kind, d.status, d.source_type, d.source_title, d.job_id, d.created_at, d.updated_at,
+           d.refinement_count,
            v.content as latest_content, v.version as latest_version,
            coalesce((select sum(c.cost_micro_usd) from ai_calls c where c.draft_id = d.id), 0)::text as cost
     from proposal_drafts d
     left join lateral (
       select content, version from draft_versions where draft_id = d.id order by version desc limit 1
     ) v on true
+    ${filter.status ? sql`where d.status = ${filter.status}` : sql``}
     order by d.created_at desc
     limit 200`);
   return rows.map((r) => ({
     id: String(r.id),
     kind: r.kind as DraftKind,
-    status: String(r.status),
+    status: r.status as DraftStatus,
+    sourceType: r.source_type as DraftSourceType,
     sourceTitle: r.source_title === null ? null : String(r.source_title),
     jobId: r.job_id === null ? null : String(r.job_id),
     createdAt: r.created_at as Date | string,
@@ -120,6 +131,37 @@ export async function getDraft(db: Database, actor: Actor, id: string) {
   };
 }
 
+/** Drafts written from one saved job, newest first (the job page's Proposals panel). */
+export async function listDraftsForJob(db: Database, actor: Actor, jobId: string) {
+  requireRole(actor, "VIEWER");
+  return db
+    .select({
+      id: proposalDrafts.id,
+      kind: proposalDrafts.kind,
+      status: proposalDrafts.status,
+      createdAt: proposalDrafts.createdAt,
+    })
+    .from(proposalDrafts)
+    .where(eq(proposalDrafts.jobId, jobId))
+    .orderBy(desc(proposalDrafts.createdAt));
+}
+
+/**
+ * Saved jobs to draft from, found by title (or Upwork id). Same visibility as All Jobs, so a non-admin only sees
+ * jobs found by their own profiles.
+ */
+export async function searchJobsForDraft(db: Database, actor: Actor, search: string) {
+  requireRole(actor, "OPERATOR");
+  const { items } = await listJobs(db, actor, {
+    offset: 0,
+    pageSize: 10,
+    search: search || undefined,
+    sort: "firstSeen",
+    sortDir: "desc",
+  });
+  return items.map((j) => ({ id: j.id, title: j.title, firstSeenAt: j.firstSeenAt, score: j.score }));
+}
+
 async function loadDraft(db: Database, id: string): Promise<DraftRow> {
   const [row] = await db.select().from(proposalDrafts).where(eq(proposalDrafts.id, id)).limit(1);
   if (!row) throw notFound("Draft");
@@ -146,9 +188,11 @@ export async function createDraft(
   await preflight(db, ai, actor);
   await assertHasProjects(db);
 
-  let sourceTitle = input.sourceTitle || null;
-  let sourceText = input.sourceText ?? "";
-  if (input.jobId) {
+  let sourceTitle: string | null = null;
+  let sourceText = "";
+  let jobId: string | null = null;
+  if (input.sourceType === "JOB") {
+    jobId = input.jobId;
     // Same visibility as the job page; the text is copied so later job updates never change this draft.
     const { job } = await getJobDetail(db, actor, input.jobId);
     sourceTitle = String(job.title);
@@ -156,19 +200,29 @@ export async function createDraft(
     if (sourceText.trim().length < 20) {
       throw new AppError("VALIDATION_ERROR", "This job has no description to write from");
     }
+  } else {
+    sourceTitle = input.sourceTitle || null;
+    sourceText = input.sourceText;
   }
 
   const draft = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(proposalDrafts)
-      .values({ kind: input.kind, jobId: input.jobId ?? null, sourceTitle, sourceText, createdBy: actor.id })
+      .values({
+        kind: input.kind,
+        sourceType: input.sourceType,
+        jobId,
+        sourceTitle,
+        sourceText,
+        createdBy: actor.id,
+      })
       .returning();
     await recordAudit(tx, {
       actor: userActor(actor.id),
       action: "proposal_draft.create",
       entityType: "proposal_draft",
       entityId: row!.id,
-      after: { kind: row!.kind, jobId: row!.jobId },
+      after: { kind: row!.kind, sourceType: row!.sourceType, jobId: row!.jobId },
       requestId,
     });
     return row!;
@@ -231,6 +285,7 @@ async function writeVersionOne(
       kind: draft.kind,
       template,
       projects: allowed,
+      sourceType: draft.sourceType,
       sourceTitle: draft.sourceTitle,
       sourceText: draft.sourceText,
     });
@@ -459,6 +514,7 @@ export async function refineDraft(
       kind: draft.kind,
       template,
       projects: allowed,
+      sourceType: draft.sourceType,
       sourceTitle: draft.sourceTitle,
       sourceText: draft.sourceText,
       current: current.content,

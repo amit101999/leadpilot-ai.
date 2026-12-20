@@ -5,7 +5,7 @@ import type { Database, DbExecutor } from "@/lib/database/client";
 import { draftKind, proposalTemplates } from "@/lib/database/schema";
 import { notFound } from "@/lib/http/errors";
 import { recordAudit, userActor } from "@/modules/audit/service";
-import type { DraftKind } from "@/types/domain";
+import type { DraftKind, DraftSourceType } from "@/types/domain";
 
 export type ProposalTemplate = typeof proposalTemplates.$inferSelect;
 
@@ -15,6 +15,12 @@ export const KIND_LABELS: Record<DraftKind, string> = {
   UPWORK_PROPOSAL: "Upwork proposal",
   COLD_EMAIL: "Cold e-mail",
   DIRECT_MESSAGE: "LinkedIn / direct message",
+};
+
+export const SOURCE_LABELS: Record<DraftSourceType, string> = {
+  JOB: "Saved job",
+  JOB_DESCRIPTION: "Pasted job description",
+  BUSINESS_INFO: "Business info",
 };
 
 export const templateInputSchema = z

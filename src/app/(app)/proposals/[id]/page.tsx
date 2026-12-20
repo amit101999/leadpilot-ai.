@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DraftWorkspace } from "@/components/proposals/draft-workspace";
-import { Panel } from "@/components/ui/panel";
 import { Time } from "@/components/ui/time";
 import { hasRole } from "@/lib/auth/authorization";
 import { requireUser } from "@/lib/auth/current-user";
@@ -11,7 +10,7 @@ import { AppError } from "@/lib/http/errors";
 import { formatMicroUsd } from "@/lib/ui/format";
 import { uuidParam } from "@/lib/validation/common";
 import { getDraft } from "@/modules/proposals/drafts";
-import { KIND_LABELS } from "@/modules/proposals/templates";
+import { KIND_LABELS, SOURCE_LABELS } from "@/modules/proposals/templates";
 
 export const metadata: Metadata = { title: "Draft" };
 
@@ -35,10 +34,10 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
           </Link>
         </p>
         <h1 className="text-2xl leading-tight font-semibold">
-          {KIND_LABELS[draft.kind]}: {draft.sourceTitle ?? "pasted text"}
+          {KIND_LABELS[draft.kind]}: {draft.sourceTitle ?? SOURCE_LABELS[draft.sourceType]}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Created <Time value={draft.createdAt} />
+          {SOURCE_LABELS[draft.sourceType]} · Created <Time value={draft.createdAt} />
           {draft.jobId && (
             <>
               {" · "}
@@ -79,13 +78,6 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
           createdAt: m.createdAt.toISOString(),
         }))}
       />
-
-      <Panel id="source" title="Source text" description="Copied when the draft was created">
-        <details className="px-4 py-3 text-[13px]">
-          <summary className="cursor-pointer text-muted">Show</summary>
-          <div className="mt-2 whitespace-pre-wrap">{draft.sourceText}</div>
-        </details>
-      </Panel>
     </div>
   );
 }
